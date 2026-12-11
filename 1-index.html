@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141a10">
+<title>القرية الإسلامية — مزرعة</title>
+<style>
+:root{
+  --bg:#11160e; --panel:#1b2416; --gold:#d9b451; --gold-l:#f5dfa0; --gold-d:#9c7c2c;
+  --ink:#f0f4e8; --muted:#a7b79c; --green:#4f8f4a; --red:#c0453c;
+  --line:rgba(217,180,81,.26);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow:hidden}
+canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+.hud{position:absolute;inset:0;pointer-events:none;direction:rtl;z-index:10}
+.hud button,.hud .stickzone{pointer-events:auto}
+
+.topbar{position:absolute;top:0;left:0;right:0;padding:calc(7px + env(safe-area-inset-top)) 10px 6px;
+  background:linear-gradient(180deg,rgba(8,14,7,.86) 0%,rgba(8,14,7,.5) 60%,rgba(8,14,7,0) 100%)}
+.tb-row{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.tb-group{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.pill{display:flex;align-items:center;gap:5px;height:36px;padding:0 11px;border-radius:999px;
+  background:rgba(20,30,16,.88);border:1px solid var(--line);
+  box-shadow:0 4px 14px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.05);
+  font-size:13.5px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill svg{width:16px;height:16px;flex:0 0 auto}
+.pill.gold{color:var(--gold-l);border-color:rgba(217,180,81,.45)}
+.pill.lvl{color:#cfe8b6;border-color:rgba(120,180,90,.4)}
+.pill.clock{color:#e6eedb;font-variant-numeric:tabular-nums}
+.pill.clock .dot{color:var(--muted);margin:0 1px}
+.iconbtn{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+  background:rgba(20,30,16,.88);border:1px solid var(--line);color:var(--gold-l);cursor:pointer;
+  box-shadow:0 4px 14px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.05);
+  transition:transform .12s ease, background .12s ease}
+.iconbtn:active{transform:scale(.93);background:rgba(40,58,30,.95)}
+.iconbtn svg{width:18px;height:18px}
+
+.statbars{display:flex;gap:8px;margin-top:7px}
+.statbar{flex:1 1 0;height:20px;border-radius:999px;background:rgba(14,22,12,.82);
+  border:1px solid rgba(255,255,255,.09);position:relative;overflow:hidden;
+  box-shadow:0 3px 10px rgba(0,0,0,.28)}
+.statbar>i{position:absolute;inset:0;width:0;border-radius:999px;transition:width .3s ease}
+.statbar.xp>i{background:linear-gradient(90deg,#4f8f4a,#9ed46a)}
+.statbar.cap>i{background:linear-gradient(90deg,#9c7c2c,#e8c96a)}
+.statbar>span{position:absolute;inset:0;display:grid;place-items:center;font-size:10.5px;font-weight:800;
+  color:#eef4e6;text-shadow:0 1px 2px rgba(0,0,0,.65);letter-spacing:.2px}
+
+.stickzone{position:absolute;left:0;bottom:0;width:46%;height:58%;z-index:12}
+.stick{position:absolute;width:120px;height:120px;border-radius:50%;display:none;
+  border:2px solid rgba(245,223,160,.22);background:radial-gradient(circle,rgba(24,34,18,.55),rgba(24,34,18,.25));
+  box-shadow:0 10px 30px rgba(0,0,0,.3), inset 0 0 30px rgba(0,0,0,.25);
+  transform:translate(-50%,-50%);pointer-events:none}
+.stick.on{display:block}
+.knob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 34% 28%,#ffeec0,var(--gold) 55%,#a9862f);
+  box-shadow:0 6px 16px rgba(0,0,0,.42), inset 0 -2px 6px rgba(0,0,0,.25)}
+.actbtn{position:absolute;border:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  color:#14200f;transition:transform .1s ease}
+.actbtn:active{transform:scale(.93)}
+.actbtn.action{width:84px;height:84px;right:20px;bottom:calc(26px + env(safe-area-inset-bottom));
+  background:radial-gradient(circle at 34% 26%,#d8f3c2,#8bc46a 52%,#4f8f4a);
+  box-shadow:0 10px 26px rgba(0,0,0,.42), inset 0 -3px 10px rgba(0,0,0,.2), 0 0 0 5px rgba(139,196,106,.12)}
+.actbtn.action svg{width:38px;height:38px}
+.actbtn.action.idle{opacity:.55}
+.actbtn.hint{position:absolute;right:24px;bottom:calc(120px + env(safe-area-inset-bottom));
+  background:rgba(18,28,14,.9);border:1px solid var(--line);color:var(--gold-l);
+  font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:999px;display:none;
+  box-shadow:0 6px 18px rgba(0,0,0,.4);max-width:180px;text-align:center}
+.actbtn.hint.on{display:block;animation:pop .2s ease}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+
+.dialogue{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:center;
+  padding:0 10px calc(14px + env(safe-area-inset-bottom));z-index:20;pointer-events:none}
+.dialogue.on{display:flex}
+.dlg-card{pointer-events:auto;width:min(560px,100%);border-radius:18px;padding:13px 15px 11px;
+  background:linear-gradient(180deg,rgba(38,48,28,.98),rgba(20,28,15,.98));
+  border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.55);animation:rise .2s ease}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.dlg-name{display:inline-block;font-size:12px;font-weight:800;color:#1b2412;background:var(--gold);
+  padding:3px 10px;border-radius:9px;margin-bottom:7px}
+.dlg-text{font-size:15px;line-height:1.75;color:#eef4e4;min-height:52px;white-space:pre-wrap}
+.dlg-foot{display:flex;justify-content:flex-end;margin-top:5px}
+
+.btn{border:none;border-radius:12px;padding:10px 16px;font-size:13.5px;font-weight:800;cursor:pointer;
+  font-family:inherit;transition:transform .12s ease,filter .12s ease}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:linear-gradient(180deg,#f2d68f,var(--gold) 60%,#b8942f);color:#20180a;
+  box-shadow:0 8px 20px rgba(217,180,81,.26), inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.green{background:linear-gradient(180deg,#a8dd84,#5fa54e 60%,#3d7539);color:#0f1d0a;
+  box-shadow:0 8px 20px rgba(95,165,78,.25), inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.ghost{background:rgba(255,255,255,.07);color:#e2ecda;border:1px solid rgba(255,255,255,.14)}
+.btn.small{padding:7px 11px;font-size:12px;border-radius:10px}
+.btn:disabled{opacity:.45;filter:grayscale(.5)}
+
+.modal{position:absolute;inset:0;display:none;place-items:center;padding:12px;z-index:30;
+  background:rgba(6,10,4,.72);backdrop-filter:blur(4px)}
+.modal.on{display:grid;animation:fade .15s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card{width:min(560px,100%);max-height:min(90vh,780px);display:flex;flex-direction:column;overflow:hidden;
+  border-radius:20px;background:linear-gradient(180deg,#26301c,#161d11);
+  border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.62)}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;
+  border-bottom:1px solid rgba(217,180,81,.16);background:rgba(255,255,255,.02);flex:0 0 auto}
+.card-head h2{margin:0;font-size:15.5px;font-weight:800;color:var(--gold-l)}
+.card-head .sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.card-body{padding:11px 12px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.xbtn{width:31px;height:31px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.05);color:#d8e4cd;display:grid;place-items:center;cursor:pointer;font-size:15px}
+
+.tabs{display:flex;gap:6px;padding:9px 12px 0;flex-wrap:wrap;flex:0 0 auto}
+.tab{padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:800;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#cfdcc2}
+.tab.on{background:linear-gradient(180deg,#f2d68f,var(--gold));color:#20180a;border-color:transparent}
+
+.row{display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:14px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);margin-bottom:8px}
+.row.locked{opacity:.5}
+.row .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+  background:rgba(217,180,81,.12);border:1px solid rgba(217,180,81,.2);font-size:19px;overflow:hidden}
+.row .ic canvas{width:34px;height:34px}
+.row .tx{flex:1 1 auto;min-width:0}
+.row .nm{font-size:13.5px;font-weight:800;color:#eef4e4;display:flex;align-items:center;gap:6px}
+.row .sub{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.row .pr{font-size:12.5px;font-weight:800;color:var(--gold-l);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sect{margin:12px 2px 7px;font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--gold);opacity:.92}
+.sect:first-child{margin-top:0}
+.empty{padding:20px 10px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8}
+.lockpill{font-size:10px;font-weight:800;background:rgba(192,69,60,.22);color:#ffb9ae;
+  border:1px solid rgba(192,69,60,.35);padding:1px 6px;border-radius:6px}
+.okpill{font-size:10px;font-weight:800;background:rgba(95,165,78,.2);color:#c4ecae;
+  border:1px solid rgba(95,165,78,.4);padding:1px 6px;border-radius:6px}
+
+.toasts{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column-reverse;align-items:center;gap:7px;z-index:15;pointer-events:none}
+.toast{padding:8px 15px;border-radius:12px;font-size:12.5px;font-weight:800;color:#1b2412;
+  background:linear-gradient(180deg,#f6e3ac,#dcb95e);box-shadow:0 10px 26px rgba(0,0,0,.45);
+  animation:tin .22s ease, tout .3s ease 2s forwards;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.bad{background:linear-gradient(180deg,#f0b3ab,#d4695c);color:#2a0d0a}
+.toast.good{background:linear-gradient(180deg,#c9eeb0,#7cc45f);color:#0f2410}
+@keyframes tin{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes tout{to{transform:translateY(-8px);opacity:0}}
+
+.start{position:absolute;inset:0;z-index:50;display:grid;place-items:center;padding:20px;
+  background:radial-gradient(circle at 50% 24%,#2c3d21 0%,#16200f 48%,#0a0f07 100%)}
+.start.off{display:none}
+.start::before{content:"";position:absolute;inset:0;opacity:.15;
+  background-image:radial-gradient(circle,rgba(217,180,81,.6) 1px,transparent 1px);
+  background-size:26px 26px;mask-image:radial-gradient(circle at 50% 40%,#000 0%,transparent 72%);
+  -webkit-mask-image:radial-gradient(circle at 50% 40%,#000 0%,transparent 72%)}
+.start-inner{position:relative;text-align:center;max-width:430px;width:100%}
+.crest{width:92px;height:92px;margin:0 auto 14px;border-radius:26px;display:grid;place-items:center;
+  background:linear-gradient(160deg,rgba(217,180,81,.24),rgba(217,180,81,.05));
+  border:1px solid rgba(217,180,81,.45);box-shadow:0 16px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14)}
+.crest svg{width:50px;height:50px;color:var(--gold-l)}
+.start h1{margin:0;font-size:29px;font-weight:800;letter-spacing:.4px;
+  background:linear-gradient(180deg,#fdf3d6,#d9b451 70%,#b8942f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.start .tag{margin:7px 0 20px;font-size:13.5px;color:#aec2a0;line-height:1.7}
+.start-btns{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
+.start-btns .btn{padding:13px;font-size:15px}
+.start-btns .btn.hide{display:none}
+.hint{font-size:11.5px;color:#87a077;line-height:1.9}
+.hint b{color:#c0d3b2;font-weight:700}
+
+@media (max-width:400px){
+  .pill{font-size:12.5px;padding:0 9px;height:34px}
+  .hpbar{width:52px}
+  .start h1{font-size:25px}
+  .statbar{height:18px}
+}
+@media (max-height:520px){ .statbars{display:none} }
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div class="topbar">
+    <div class="tb-row">
+      <div class="tb-group">
+        <button class="iconbtn" id="btnMenu" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <button class="iconbtn" id="btnStore" aria-label="المتجر">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9h16l-1 10.5a1.5 1.5 0 0 1-1.5 1.5H6.5A1.5 1.5 0 0 1 5 19.5L4 9Z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg>
+        </button>
+        <button class="iconbtn" id="btnGuide" aria-label="دليل المزرعة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3.5-2-3.5 2-3.5-2L5 20V6a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 13h4"/></svg>
+        </button>
+      </div>
+      <div class="pill clock"><span id="dayVal">اليوم 1</span><span class="dot">·</span><span id="clockVal">07:40</span></div>
+      <div class="tb-group">
+        <div class="pill lvl">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.9-5.2 2.9 1-5.9L3.5 9.2l5.9-.8Z"/></svg>
+          <span id="lvlVal">1</span>
+        </div>
+        <div class="pill gold">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.6 10.2c0-1 1.1-1.7 2.4-1.7s2.4.7 2.4 1.7-1.1 1.6-2.4 1.6-2.4.7-2.4 1.7 1.1 1.7 2.4 1.7 2.4-.7 2.4-1.7"/></svg>
+          <span id="goldVal">0</span>
+        </div>
+      </div>
+    </div>
+    <div class="statbars">
+      <div class="statbar xp"><i id="xpFill"></i><span id="xpTxt">0 / 60</span></div>
+      <div class="statbar cap"><i id="capFill"></i><span id="capTxt">0 / 80</span></div>
+    </div>
+  </div>
+
+  <div class="stickzone" id="stickZone"></div>
+  <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+
+  <button class="actbtn hint" id="btnHint">تفاعل</button>
+  <button class="actbtn action idle" id="btnAction" aria-label="تفاعل">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#14200f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 21v-8"/><path d="M12 13c0-3.4 2.4-6 5.8-6.4-.3 3.6-2.4 6.1-5.8 6.4Z"/>
+      <path d="M12 15c0-3-2-5.2-4.9-5.6.3 3.2 2 5.3 4.9 5.6Z"/><path d="M7 21h10"/>
+    </svg>
+  </button>
+
+  <div class="toasts" id="toasts"></div>
+
+  <div class="dialogue" id="dialogue">
+    <div class="dlg-card">
+      <div class="dlg-name" id="dlgName">القروي</div>
+      <div class="dlg-text" id="dlgText"></div>
+      <div class="dlg-foot"><button class="btn primary" id="dlgNext">التالي</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modalShop">
+  <div class="card">
+    <div class="card-head"><div><h2>السوق</h2><div class="sub" id="shopGold">ذهبك: 0</div></div><button class="xbtn" data-close="modalShop">✕</button></div>
+    <div class="tabs" id="shopTabs"></div>
+    <div class="card-body" id="shopBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="modalStore">
+  <div class="card">
+    <div class="card-head"><div><h2>المخزن</h2><div class="sub" id="storeSub">0 / 0</div></div><button class="xbtn" data-close="modalStore">✕</button></div>
+    <div class="card-body" id="storeBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="modalGuide">
+  <div class="card">
+    <div class="card-head"><div><h2>دليل المزرعة</h2><div class="sub" id="guideSub"></div></div><button class="xbtn" data-close="modalGuide">✕</button></div>
+    <div class="card-body" id="guideBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="modalChoice">
+  <div class="card">
+    <div class="card-head"><div><h2 id="choiceTitle">اختر</h2><div class="sub" id="choiceSub"></div></div><button class="xbtn" data-close="modalChoice">✕</button></div>
+    <div class="card-body" id="choiceBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="modalMenu">
+  <div class="card">
+    <div class="card-head"><h2>القائمة</h2><button class="xbtn" data-close="modalMenu">✕</button></div>
+    <div class="card-body">
+      <div class="menu-list" id="menuList"></div>
+      <div class="empty" id="menuTip">الحفظ تلقائي داخل هذا الجهاز كل عدة ثوانٍ.</div>
+    </div>
+  </div>
+</div>
+
+<div class="start" id="startScreen">
+  <div class="start-inner">
+    <div class="crest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M3 20h18M5 20V11l7-5 7 5v9"/><path d="M12 6V4.2"/><path d="M9.4 20v-4.2a2.6 2.6 0 0 1 5.2 0V20"/><circle cx="12" cy="3" r="1.1" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <h1>القرية الإسلامية</h1>
+    <p class="tag">مزرعتك الهادية: ازرع، اربّي الحيوانات، وسّع أرضك، وارتقِ ١٠٠ مستوى</p>
+    <div class="start-btns">
+      <button class="btn primary" id="btnNew">لعبة جديدة</button>
+      <button class="btn ghost hide" id="btnContinue">متابعة من حيث توقفت</button>
+    </div>
+    <div class="hint">حركة: <b>اسحب</b> على الشاشة أو <b>WASD</b> · تفاعل: <b>زر اليد</b> أو <b>E</b><br>المخزن: <b>I</b> · السوق: <b>B</b> · القائمة: <b>Esc</b></div>
+  </div>
+</div>
+</div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const canvas = $('#game');
+const ctx = canvas.getContext('2d');
+const TILE = 48, WW = 60, WH = 60, WX = WW * TILE, WY = WH * TILE;
+const DAY_LENGTH = 260;
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rndi = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash2(x, y) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function rr(c, x, y, w, h, r) {
+  const k = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  c.beginPath();
+  c.moveTo(x + k, y);
+  c.arcTo(x + w, y, x + w, y + h, k);
+  c.arcTo(x + w, y + h, x, y + h, k);
+  c.arcTo(x, y + h, x, y, k);
+  c.arcTo(x, y, x + w, y, k);
+  c.closePath();
+}
+function ell(c, x, y, rx, ry, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); }
+function circ(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); }
+
+const CROPS = [
+  { id: 'wheat', name: 'قمح', seed: 10, grow: 34, price: 15, y: [2, 3], lvl: 1, color: '#d8b656', shape: 'grain' },
+  { id: 'carrot', name: 'جزر', seed: 14, grow: 44, price: 22, y: [2, 3], lvl: 1, color: '#e08a3c', shape: 'root' },
+  { id: 'arugula', name: 'جرجير', seed: 12, grow: 30, price: 17, y: [2, 4], lvl: 2, color: '#5fa84e', shape: 'leaf' },
+  { id: 'onion', name: 'بصل', seed: 18, grow: 56, price: 29, y: [2, 3], lvl: 3, color: '#c79ad6', shape: 'round' },
+  { id: 'cucumber', name: 'خيار', seed: 22, grow: 68, price: 36, y: [3, 4], lvl: 5, color: '#4e9b4a', shape: 'oval' },
+  { id: 'tomato', name: 'طماطم', seed: 26, grow: 82, price: 45, y: [3, 5], lvl: 7, color: '#d4493f', shape: 'round' },
+  { id: 'pepper', name: 'فلفل', seed: 32, grow: 96, price: 58, y: [3, 5], lvl: 9, color: '#b8342a', shape: 'oval' }
+];
+
+const FRUITS = [
+  { id: 'fig', name: 'تين', cost: 95, time: 110, price: 42, lvl: 3, color: '#7a4b8c', shape: 'fruit', s: 1.0 },
+  { id: 'guava', name: 'جوافة', cost: 125, time: 130, price: 52, lvl: 5, color: '#a8c94a', shape: 'fruit', s: 1.05 },
+  { id: 'pomegranate', name: 'رمان', cost: 165, time: 150, price: 64, lvl: 7, color: '#c0392b', shape: 'fruit', s: 1.1 },
+  { id: 'apple', name: 'تفاح', cost: 205, time: 165, price: 74, lvl: 9, color: '#cf4a3e', shape: 'fruit', s: 1.12 },
+  { id: 'mulberry', name: 'توت', cost: 250, time: 145, price: 84, lvl: 12, color: '#5b2b5e', shape: 'fruit', s: 1.05 },
+  { id: 'orange', name: 'برتقال', cost: 310, time: 180, price: 98, lvl: 15, color: '#e8912e', shape: 'fruit', s: 1.1 },
+  { id: 'pear', name: 'كمثرى', cost: 375, time: 195, price: 112, lvl: 18, color: '#b9c94a', shape: 'fruit', s: 1.12 },
+  { id: 'sapodilla', name: 'سفندي', cost: 450, time: 215, price: 128, lvl: 22, color: '#9a6b3f', shape: 'fruit', s: 1.1 },
+  { id: 'grapes', name: 'عنب', cost: 540, time: 235, price: 146, lvl: 26, color: '#6b3f8c', shape: 'fruit', s: 1.0 },
+  { id: 'watermelon', name: 'بطيخ', cost: 650, time: 255, price: 168, lvl: 30, color: '#3f7a3a', shape: 'fruit', s: 1.15 }
+];
+
+const ANIMALS = [
+  { id: 'chicken', name: 'فراخ', one: 'فرخة', cost: 65, product: 'egg', pname: 'بيض', ptime: 20, price: 10, lvl: 2, feedRate: 0.05, cap: 4, color: '#f4efe2' },
+  { id: 'goat', name: 'ماعز', one: 'عنزة', cost: 160, product: 'goatMilk', pname: 'لبن ماعز', ptime: 34, price: 20, lvl: 4, feedRate: 0.07, cap: 3, color: '#e6ddc9' },
+  { id: 'sheep', name: 'خرفان', one: 'خروف', cost: 245, product: 'wool', pname: 'صوف', ptime: 52, price: 30, lvl: 6, feedRate: 0.07, cap: 3, color: '#f2eee4' },
+  { id: 'cow', name: 'بقر', one: 'بقرة', cost: 430, product: 'cowMilk', pname: 'لبن بقر', ptime: 44, price: 38, lvl: 9, feedRate: 0.1, cap: 3, color: '#efe8d8' },
+  { id: 'buffalo', name: 'جاموس', one: 'جاموسة', cost: 660, product: 'ghee', pname: 'سمنة', ptime: 66, price: 64, lvl: 12, feedRate: 0.11, cap: 2, color: '#6d6a63' }
+];
+
+const ITEMS = {};
+for (const c of CROPS) ITEMS[c.id] = { id: c.id, name: c.name, price: c.price, kind: 'crop', color: c.color, shape: c.shape };
+for (const f of FRUITS) ITEMS[f.id] = { id: f.id, name: f.name, price: f.price, kind: 'fruit', color: f.color, shape: 'fruit' };
+for (const a of ANIMALS) ITEMS[a.product] = { id: a.product, name: a.pname, price: a.price, kind: 'product', color: '#f0d9a0', shape: a.id === 'chicken' ? 'egg' : a.id === 'sheep' ? 'wool' : 'bottle' };
+
+const byId = (arr, id) => arr.find((x) => x.id === id) || null;
+
+const state = {
+  running: false, paused: false, started: false,
+  gold: 90, xp: 0, level: 1,
+  day: 1, tod: 0.3, total: 0,
+  inv: {},
+  plots: [], orchard: [], pens: [], workers: [],
+  silos: 0, muted: false,
+  saveTimer: 0, t: 0, tapFx: null
+};
+
+const player = { x: 30 * TILE, y: 27.5 * TILE, r: 15, speed: 195, facing: { x: 0, y: 1 }, moving: false, anim: 0 };
+const cam = { x: 0, y: 0, shake: 0 };
+const floats = [];
+const world = { trees: [], bushes: [], flowers: [], buildings: [], props: [], villagers: [], solids: [], patches: [], tufts: [], dirtRects: [], dirtDots: [], paths: [] };
+const view = { w: 0, h: 0, scale: 1, dpr: 1 };
+
+function levelNeed(l) { return 45 + l * 30; }
+function plotCount() { return clamp(4 + Math.floor(state.level / 2), 4, 24); }
+function penCount() { return clamp(1 + Math.floor((state.level - 1) / 3), 1, 5); }
+function orchardCount() { return clamp(1 + Math.floor(state.level / 4), 1, 10); }
+function workerCap() { return state.level < 5 ? 0 : clamp(1 + Math.floor((state.level - 5) / 6), 0, 4); }
+function siloCap() { return state.level < 4 ? 0 : clamp(1 + Math.floor((state.level - 4) / 6), 0, 4); }
+function capacity() { return 80 + state.silos * 130; }
+function used() { let n = 0; for (const k in state.inv) n += state.inv[k] || 0; return n; }
+function siloCost() { return 240 + state.silos * 190; }
+
+function addItem(id, n) {
+  const room = capacity() - used();
+  if (room <= 0) { toast('المخزن ممتلئ — بِع أو أضف صومعة', 'bad'); return 0; }
+  const k = Math.min(room, n);
+  state.inv[id] = (state.inv[id] || 0) + k;
+  return k;
+}
+function removeItem(id, n) {
+  const have = state.inv[id] || 0;
+  const k = Math.min(have, n);
+  state.inv[id] = have - k;
+  if (state.inv[id] <= 0) delete state.inv[id];
+  return k;
+}
+
+function addXp(n) {
+  state.xp += n;
+  let ups = 0;
+  while (state.level < 100 && state.xp >= levelNeed(state.level)) {
+    state.xp -= levelNeed(state.level);
+    state.level++;
+    ups++;
+  }
+  if (state.level >= 100) state.xp = Math.min(state.xp, levelNeed(100));
+  if (ups) onLevelUp(ups);
+  syncHud();
+}
+
+function onLevelUp(ups) {
+  const lvl = state.level;
+  const news = [];
+  for (const c of CROPS) if (c.lvl === lvl) news.push('محصول: ' + c.name);
+  for (const f of FRUITS) if (f.lvl === lvl) news.push('شجرة: ' + f.name);
+  for (const a of ANIMALS) if (a.lvl === lvl) news.push('حيوان: ' + a.name);
+  if (plotCount() > plotCountAt(lvl - 1)) news.push('قطعة أرض جديدة');
+  if (penCount() > penCountAt(lvl - 1)) news.push('حظيرة جديدة');
+  if (orchardCount() > orchardCountAt(lvl - 1)) news.push('مكان شجرة جديد');
+  if (workerCap() > workerCapAt(lvl - 1)) news.push('مساعد جديد متاح');
+  if (siloCap() > siloCapAt(lvl - 1)) news.push('صومعة متاحة للشراء');
+  Sound.play('level');
+  toast('المستوى ' + lvl + '! ' + (news.length ? news[0] : ''), 'good');
+  if (news.length > 1) setTimeout(() => toast(news.slice(1).join(' · '), 'good'), 700);
+  floats.push({ x: player.x, y: player.y - 70, text: 'مستوى ' + lvl, color: '#c9eeb0', t: 1.6, max: 1.6 });
+}
+const plotCountAt = (l) => clamp(4 + Math.floor(l / 2), 4, 24);
+const penCountAt = (l) => clamp(1 + Math.floor((l - 1) / 3), 1, 5);
+const orchardCountAt = (l) => clamp(1 + Math.floor(l / 4), 1, 10);
+const workerCapAt = (l) => (l < 5 ? 0 : clamp(1 + Math.floor((l - 5) / 6), 0, 4));
+const siloCapAt = (l) => (l < 4 ? 0 : clamp(1 + Math.floor((l - 4) / 6), 0, 4));
+
+function buildWorld() {
+  const prng = mulberry32(90210);
+  world.dirtRects = [
+    { x: 0, y: 28 * TILE, w: WX, h: 2 * TILE },
+    { x: 29 * TILE, y: 0, w: 2 * TILE, h: WY },
+    { x: 26 * TILE, y: 25.5 * TILE, w: 6.5 * TILE, h: 5 * TILE, r: 30 },
+    { x: 32.2 * TILE, y: 31.2 * TILE, w: 9.2 * TILE, h: 13.6 * TILE, r: 26 },
+    { x: 9.8 * TILE, y: 30.8 * TILE, w: 12.6 * TILE, h: 11.4 * TILE, r: 26 },
+    { x: 42.5 * TILE, y: 8.5 * TILE, w: 14 * TILE, h: 19 * TILE, r: 34 }
+  ];
+  world.patches = [];
+  for (let i = 0; i < 300; i++) {
+    world.patches.push({
+      x: prng() * WX, y: prng() * WY, rx: 55 + prng() * 140, ry: 38 + prng() * 95,
+      c: prng() < 0.5 ? 'rgba(38,66,26,.22)' : 'rgba(168,196,104,.10)'
+    });
+  }
+  world.tufts = [];
+  for (let i = 0; i < 1000; i++) world.tufts.push({ x: prng() * WX, y: prng() * WY });
+  world.dirtDots = [];
+  for (let i = 0; i < 1200; i++) {
+    const r = world.dirtRects[Math.floor(prng() * world.dirtRects.length)];
+    world.dirtDots.push({ x: r.x + prng() * r.w, y: r.y + prng() * r.h, s: 1.3 + prng() * 3.2, a: prng() });
+  }
+
+  world.buildings = [
+    { type: 'house', x: 21.5 * TILE, y: 19.5 * TILE, w: 5 * TILE, h: 4 * TILE },
+    { type: 'shop', x: 34 * TILE, y: 19.5 * TILE, w: 5 * TILE, h: 4 * TILE },
+    { type: 'mosque', x: 24 * TILE, y: 39.5 * TILE, w: 6.2 * TILE, h: 4.2 * TILE },
+    { type: 'barn', x: 40.4 * TILE, y: 40.6 * TILE, w: 3.6 * TILE, h: 3.4 * TILE }
+  ];
+  world.solids = [];
+  for (const b of world.buildings) {
+    world.solids.push({ type: 'rect', x: b.x + 12, y: b.y + b.h * 0.44, w: b.w - 24, h: b.h * 0.56 - 8 });
+  }
+  world.siloSpots = [
+    { x: 40.9 * TILE, y: 39.4 * TILE }, { x: 42.4 * TILE, y: 39.4 * TILE },
+    { x: 40.9 * TILE, y: 43.2 * TILE }, { x: 42.4 * TILE, y: 43.2 * TILE }
+  ];
+  for (const s of world.siloSpots) world.solids.push({ type: 'circle', x: s.x, y: s.y + 6, r: 22 });
+
+  state.plots = [];
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 4; c++) {
+      state.plots.push({
+        x: (33 + c * 2) * TILE + 4, y: (32 + r * 2) * TILE + 4,
+        w: TILE * 2 - 8, h: TILE * 2 - 8, crop: null, plantedAt: null
+      });
+    }
+  }
+  state.orchard = [];
+  const oPos = [[45, 10], [49, 10], [53, 10], [45, 15], [49, 15], [53, 15], [45, 20], [49, 20], [53, 20], [45, 25]];
+  for (const [tx, ty] of oPos) state.orchard.push({ x: tx * TILE, y: ty * TILE, fruit: null, plantedAt: null });
+
+  state.pens = [];
+  const penPos = [[10.4, 31.4], [14.6, 31.4], [18.8, 31.4], [10.4, 35.8], [14.6, 35.8]];
+  for (const [tx, ty] of penPos) {
+    state.pens.push({ x: tx * TILE, y: ty * TILE, w: TILE * 3.4, h: TILE * 3.4, type: null, count: 0, feed: 0, pending: 0, acc: 0 });
+  }
+
+  world.trees = [];
+  world.bushes = [];
+  world.flowers = [];
+  const blocked = (px, py) => {
+    if (px < TILE || py < TILE || px > WX - TILE || py > WY - TILE) return true;
+    for (const b of world.buildings) {
+      if (px > b.x - 70 && px < b.x + b.w + 70 && py > b.y - 90 && py < b.y + b.h + 50) return true;
+    }
+    for (const r of world.dirtRects) {
+      if (px > r.x - 26 && px < r.x + r.w + 26 && py > r.y - 26 && py < r.y + r.h + 26) return true;
+    }
+    for (const s of world.siloSpots) if (dist(px, py, s.x, s.y) < 60) return true;
+    if (dist(px, py, 30 * TILE, 27.5 * TILE) < TILE * 4) return true;
+    for (const t of world.trees) if (dist2(px, py, t.x, t.y) < 84 * 84) return true;
+    return false;
+  };
+  for (let i = 0; i < 1400; i++) {
+    const px = rnd(TILE, WX - TILE), py = rnd(TILE, WY - TILE);
+    if (blocked(px, py)) continue;
+    const r = prng();
+    if (r < 0.58) {
+      world.trees.push({ x: px, y: py, s: 0.8 + prng() * 0.55, v: Math.floor(prng() * 3), seed: prng() });
+      world.solids.push({ type: 'circle', x: px, y: py + 4, r: 16 });
+    } else if (r < 0.78) {
+      world.bushes.push({ x: px, y: py, s: 0.7 + prng() * 0.5, seed: prng() });
+    } else {
+      world.flowers.push({ x: px, y: py, c: prng() });
+    }
+  }
+
+  const names = ['عم صابر', 'الحاج محمود', 'أم خديجة', 'سعيد الفلاح', 'فاطمة', 'عماد', 'زينب', 'أحمد البقال',
+    'ست نعيمة', 'حسن', 'منى', 'عبد اللطيف', 'سلمى', 'رجب'];
+  const chats = [
+    'الدنيا بخير يا ابني، والأرض بتحب اللي يخدمها.',
+    'أول ما تزرع، اسقي بانتظام وهتشوف البركة.',
+    'في السوق بيشتروا كل حاجة طازة، اشتغل وكل حاجة هتمشي.',
+    'الحيوانات عايزة علف ومية، ما تنساهمش.',
+    'وسّع أرضك شوية بشوية، متستعجلش.',
+    'الصومعة بتحمي المحصول من الرطوبة، فكّر فيها.',
+    'الشجر بياخد وقته، بس بيجيب فلوس حلوة.',
+    'المساعدين بيساعدوا في الحصاد، جرب توظف واحد.',
+    'القرية بتكبر لما كل واحد يشتغل في أرضه.',
+    'خد بالك من الشمس وقت الظهر، ارتاح شوية.',
+    'الجيران كلهم هنا، لو احتجت حاجة نادي.',
+    'التمر واللبن أحسن حاجة بعد يوم طويل.'
+  ];
+  world.villagers = [];
+  const homes = [
+    [11.5, 28.6], [17.5, 29.2], [23.0, 28.4], [27.2, 28.6], [33.2, 29.3], [39.0, 28.5],
+    [45.0, 29.2], [50.0, 28.6], [29.4, 11.5], [30.6, 17.5], [29.2, 35.5], [30.6, 43.5]
+  ];
+  for (let i = 0; i < 12; i++) {
+    const hx = homes[i % homes.length][0] * TILE, hy = homes[i % homes.length][1] * TILE;
+    world.villagers.push({
+      name: names[i % names.length], line: chats[i % chats.length],
+      x: hx, y: hy, hx, hy, tx: hx, ty: hy, speed: 26 + prng() * 18, anim: prng() * 6,
+      moving: false, robe: ['#4a6f9c', '#8a5b3a', '#5c7a4a', '#7a4a6a', '#3f6f6f', '#9a6a3a'][i % 6],
+      cap: ['#f0e6cf', '#e8ddc4', '#f4efe2'][i % 3], wait: prng() * 4
+    });
+  }
+  world.props = [
+    { t: 'well', x: 28.4 * TILE, y: 26.4 * TILE },
+    { t: 'crate', x: 34.6 * TILE, y: 24.4 * TILE },
+    { t: 'crate', x: 35.3 * TILE, y: 24.8 * TILE },
+    { t: 'barrel', x: 38.6 * TILE, y: 24.3 * TILE },
+    { t: 'barrel', x: 39.3 * TILE, y: 24.7 * TILE },
+    { t: 'hay', x: 39.4 * TILE, y: 43.4 * TILE },
+    { t: 'hay', x: 38.2 * TILE, y: 44.1 * TILE },
+    { t: 'hay', x: 42.6 * TILE, y: 38.2 * TILE },
+    { t: 'palm', x: 23.6 * TILE, y: 26.6 * TILE },
+    { t: 'palm', x: 35.6 * TILE, y: 27.2 * TILE },
+    { t: 'palm', x: 25.4 * TILE, y: 32.6 * TILE },
+    { t: 'palm', x: 37.6 * TILE, y: 17.4 * TILE },
+    { t: 'palm', x: 21.4 * TILE, y: 35.6 * TILE },
+    { t: 'palm', x: 34.6 * TILE, y: 45.4 * TILE }
+  ];
+  world.solids.push({ type: 'circle', x: 28.4 * TILE, y: 26.4 * TILE + 6, r: 24 });
+  for (const p of world.props) if (p.t === 'palm') world.solids.push({ type: 'circle', x: p.x, y: p.y + 4, r: 12 });
+  player.x = 30 * TILE; player.y = 27.6 * TILE;
+  cam.x = player.x; cam.y = player.y;
+}
+const Sound = {
+  ac: null, master: null, musicBus: null, sfxBus: null, noiseBuf: null,
+  on: true, musicTimer: null, nextNote: 0, step: 0, started: false,
+  init() {
+    if (this.ac) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { this.ac = new AC(); } catch (e) { return; }
+    this.master = this.ac.createGain(); this.master.gain.value = 0.85; this.master.connect(this.ac.destination);
+    this.musicBus = this.ac.createGain(); this.musicBus.gain.value = 0.1; this.musicBus.connect(this.master);
+    this.sfxBus = this.ac.createGain(); this.sfxBus.gain.value = 0.45; this.sfxBus.connect(this.master);
+    const len = Math.floor(this.ac.sampleRate * 1.1);
+    this.noiseBuf = this.ac.createBuffer(1, len, this.ac.sampleRate);
+    const d = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  },
+  resume() { if (!this.ac) this.init(); if (this.ac && this.ac.state === 'suspended') this.ac.resume(); },
+  tone(f, dur, type, vol, when, slideTo, bus) {
+    if (!this.ac || !this.on) return;
+    const t0 = when || this.ac.currentTime;
+    const o = this.ac.createOscillator(), g = this.ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + Math.min(0.03, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(bus || this.sfxBus);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  noise(dur, vol, freq, q) {
+    if (!this.ac || !this.on || !this.noiseBuf) return;
+    const t0 = this.ac.currentTime;
+    const s = this.ac.createBufferSource(); s.buffer = this.noiseBuf;
+    const f = this.ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 1400; f.Q.value = q || 1.1;
+    const g = this.ac.createGain();
+    g.gain.setValueAtTime(vol || 0.2, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(this.sfxBus);
+    s.start(t0); s.stop(t0 + dur + 0.02);
+  },
+  play(name) {
+    if (!this.ac || !this.on) return;
+    const t = this.ac.currentTime;
+    switch (name) {
+      case 'plant': this.tone(300, 0.12, 'sine', 0.16, t, 420); this.noise(0.09, 0.09, 520, 1.4); break;
+      case 'harvest': this.tone(523, 0.1, 'triangle', 0.16, t); this.tone(784, 0.13, 'triangle', 0.13, t + 0.07); break;
+      case 'coin': this.tone(1046, 0.08, 'sine', 0.16, t); this.tone(1568, 0.11, 'sine', 0.12, t + 0.06); break;
+      case 'buy': this.tone(880, 0.08, 'sine', 0.14, t); this.tone(1174, 0.11, 'sine', 0.11, t + 0.05); break;
+      case 'click': this.tone(620, 0.05, 'square', 0.07, t); break;
+      case 'error': this.tone(190, 0.16, 'square', 0.1, t, 140); break;
+      case 'level': [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.13, t + i * 0.1)); break;
+      case 'egg': this.tone(660, 0.07, 'sine', 0.12, t); break;
+      case 'milk': this.tone(240, 0.13, 'sine', 0.12, t, 320); break;
+      case 'blip': this.tone(420 + Math.random() * 60, 0.03, 'sine', 0.04, t); break;
+      case 'animal': this.tone(300 + Math.random() * 120, 0.14, 'sawtooth', 0.07, t, 220); break;
+    }
+  },
+  startMusic() {
+    if (!this.ac || this.started) return;
+    this.started = true;
+    this.nextNote = this.ac.currentTime + 0.2;
+    this.step = 0;
+    const scale = [0, 2, 4, 5, 7, 9, 11, 12];
+    const pat = [0, -1, 2, 4, -1, 3, 2, -1, 4, -1, 5, 4, 2, 3, -1, 1];
+    const root = 130.81;
+    this.musicTimer = setInterval(() => {
+      if (!this.ac || !this.on) return;
+      const now = this.ac.currentTime;
+      while (this.nextNote < now + 1.2) {
+        const s = this.step % 16, n = pat[s];
+        if (n >= 0) {
+          const f = root * Math.pow(2, scale[n] / 12) * 2;
+          this.tone(f, 1.2, 'sine', 0.09, this.nextNote, null, this.musicBus);
+          this.tone(f * 2, 0.6, 'triangle', 0.02, this.nextNote, null, this.musicBus);
+        }
+        if (s === 0) this.tone(root, 2, 'sine', 0.09, this.nextNote, null, this.musicBus);
+        if (s === 8) this.tone(root * 1.5, 1.8, 'sine', 0.055, this.nextNote, null, this.musicBus);
+        this.nextNote += 0.46;
+        this.step++;
+      }
+    }, 240);
+  },
+  stopMusic() { if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; } this.started = false; }
+};
+
+const keys = {};
+const stick = { on: false, id: null, cx: 0, cy: 0, x: 0, y: 0 };
+let currentTarget = null;
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const w = window.innerWidth, h = window.innerHeight;
+  view.w = w; view.h = h; view.dpr = dpr;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  view.scale = clamp(Math.min(w / 540, h / 760), 0.62, 1.18);
+}
+
+function bindInputs() {
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    if (!state.running) return;
+    if (k === 'e') doAction();
+    if (k === 'i') toggleModal('modalStore');
+    if (k === 'b') toggleModal('modalShop');
+    if (k === 'escape') { if (anyModalOpen()) closeTopModal(); else openMenu(); }
+  }, { passive: false });
+  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+  const zone = $('#stickZone'), stickEl = $('#stick'), knob = $('#knob');
+  const R = 44;
+  const setKnob = (dx, dy) => { knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; };
+  const start = (e) => {
+    if (stick.id !== null) return;
+    stick.id = e.pointerId; stick.on = true; stick.cx = e.clientX; stick.cy = e.clientY;
+    stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
+    stickEl.classList.add('on'); stick.x = 0; stick.y = 0; setKnob(0, 0);
+    try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+  };
+  const move = (e) => {
+    if (e.pointerId !== stick.id) return;
+    let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy;
+    const m = Math.hypot(dx, dy);
+    if (m > R) { dx = dx / m * R; dy = dy / m * R; }
+    setKnob(dx, dy); stick.x = dx / R; stick.y = dy / R;
+  };
+  const end = (e) => {
+    if (e.pointerId !== stick.id) return;
+    stick.id = null; stick.on = false; stick.x = 0; stick.y = 0;
+    stickEl.classList.remove('on'); setKnob(0, 0);
+  };
+  zone.addEventListener('pointerdown', start);
+  zone.addEventListener('pointermove', move);
+  zone.addEventListener('pointerup', end);
+  zone.addEventListener('pointercancel', end);
+
+  $('#btnAction').addEventListener('pointerdown', (e) => { e.preventDefault(); doAction(); });
+  $('#btnStore').addEventListener('click', () => { Sound.play('click'); toggleModal('modalStore'); });
+  $('#btnGuide').addEventListener('click', () => { Sound.play('click'); toggleModal('modalGuide'); });
+  $('#btnMenu').addEventListener('click', () => { Sound.play('click'); openMenu(); });
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { Sound.play('click'); closeModal(b.dataset.close); }));
+  document.querySelectorAll('.modal').forEach((m) => m.addEventListener('pointerdown', (e) => { if (e.target === m) closeModal(m.id); }));
+  $('#dlgNext').addEventListener('click', () => { Sound.play('click'); dlgNext(); });
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+}
+
+function toast(msg, kind) {
+  const box = $('#toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+  while (box.children.length > 3) box.firstChild.remove();
+}
+function floatText(x, y, text, color) { floats.push({ x, y, text, color: color || '#f5dfa0', t: 1.2, max: 1.2 }); }
+
+function collideEntity(e) {
+  for (const s of world.solids) {
+    if (s.type === 'rect') {
+      const cx = clamp(e.x, s.x, s.x + s.w), cy = clamp(e.y, s.y, s.y + s.h);
+      let dx = e.x - cx, dy = e.y - cy;
+      const d = Math.hypot(dx, dy);
+      if (d < e.r) {
+        if (d < 0.001) {
+          const l = e.x - s.x, r = s.x + s.w - e.x, t = e.y - s.y, b = s.y + s.h - e.y;
+          const m = Math.min(l, r, t, b);
+          if (m === l) e.x = s.x - e.r; else if (m === r) e.x = s.x + s.w + e.r;
+          else if (m === t) e.y = s.y - e.r; else e.y = s.y + s.h + e.r;
+        } else { e.x = cx + dx / d * e.r; e.y = cy + dy / d * e.r; }
+      }
+    } else {
+      const dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy), m = s.r + e.r * 0.8;
+      if (d < m && d > 0.001) { e.x = s.x + dx / d * m; e.y = s.y + dy / d * m; }
+    }
+  }
+  e.x = clamp(e.x, e.r, WX - e.r);
+  e.y = clamp(e.y, e.r, WY - e.r);
+}
+
+function cropRipe(p) { return p.crop && state.total - p.plantedAt >= byId(CROPS, p.crop).grow; }
+function cropRatio(p) { if (!p.crop) return 0; return clamp((state.total - p.plantedAt) / byId(CROPS, p.crop).grow, 0, 1); }
+function treeRipe(o) { return o.fruit && state.total - o.plantedAt >= byId(FRUITS, o.fruit).time; }
+function treeRatio(o) { if (!o.fruit) return 0; return clamp((state.total - o.plantedAt) / byId(FRUITS, o.fruit).time, 0, 1); }
+
+function nearestTarget() {
+  let best = null, bd = 1e9;
+  const near = (d, lim) => d < lim && d < bd;
+  state.plots.slice(0, plotCount()).forEach((p) => {
+    const d = dist(player.x, player.y, p.x + p.w / 2, p.y + p.h / 2);
+    if (near(d, 96)) { bd = d; best = { kind: 'plot', obj: p }; }
+  });
+  state.orchard.slice(0, orchardCount()).forEach((o) => {
+    const d = dist(player.x, player.y, o.x + TILE, o.y + TILE);
+    if (near(d, 104)) { bd = d; best = { kind: 'tree', obj: o }; }
+  });
+  state.pens.slice(0, penCount()).forEach((p) => {
+    const d = dist(player.x, player.y, p.x + p.w / 2, p.y + p.h / 2);
+    if (near(d, 130)) { bd = d; best = { kind: 'pen', obj: p }; }
+  });
+  for (const v of world.villagers) {
+    const d = dist(player.x, player.y, v.x, v.y);
+    if (near(d, 66)) { bd = d; best = { kind: 'npc', obj: v }; }
+  }
+  const sh = world.shopkeeper;
+  if (sh) { const d = dist(player.x, player.y, sh.x, sh.y); if (near(d, 76)) { bd = d; best = { kind: 'shop', obj: sh }; } }
+  const bn = world.buildings.find((b) => b.type === 'barn');
+  if (bn) { const d = dist(player.x, player.y, bn.x + bn.w / 2, bn.y + bn.h); if (near(d, 90)) { bd = d; best = { kind: 'store', obj: bn }; } }
+  return best;
+}
+
+function actionLabel(t) {
+  if (!t) return null;
+  if (t.kind === 'plot') return !t.obj.crop ? 'ازرع' : cropRipe(t.obj) ? 'احصد' : 'بينمو';
+  if (t.kind === 'tree') return !t.obj.fruit ? 'اغرس شجرة' : treeRipe(t.obj) ? 'اجمع' : 'بينمو';
+  if (t.kind === 'pen') return 'الحظيرة';
+  if (t.kind === 'npc') return 'كلّم';
+  if (t.kind === 'shop') return 'السوق';
+  if (t.kind === 'store') return 'المخزن';
+  return null;
+}
+
+function doAction() {
+  if (!state.running || state.paused) return;
+  const t = currentTarget || nearestTarget();
+  if (!t) { Sound.play('error'); toast('اقرب من الأرض أو الحظيرة الأول'); return; }
+  if (t.kind === 'plot') {
+    const p = t.obj;
+    if (!p.crop) openCropChoice(p);
+    else if (cropRipe(p)) harvestPlot(p);
+    else {
+      const c = byId(CROPS, p.crop);
+      const left = Math.ceil(c.grow - (state.total - p.plantedAt));
+      toast('لسه ' + left + ' ثانية ويتم الحصاد', 'bad');
+    }
+  } else if (t.kind === 'tree') {
+    const o = t.obj;
+    if (!o.fruit) openFruitChoice(o);
+    else if (treeRipe(o)) harvestTree(o);
+    else {
+      const f = byId(FRUITS, o.fruit);
+      toast('الشجرة هتجيب محصول بعد ' + Math.ceil(f.time - (state.total - o.plantedAt)) + ' ثانية', 'bad');
+    }
+  } else if (t.kind === 'pen') openPen(t.obj);
+  else if (t.kind === 'npc') talkTo(t.obj);
+  else if (t.kind === 'shop') openShop();
+  else if (t.kind === 'store') openStore();
+}
+
+function plantCrop(p, cropId) {
+  const c = byId(CROPS, cropId);
+  if (!c) return;
+  if (state.level < c.lvl) { toast('يفتح عند المستوى ' + c.lvl, 'bad'); Sound.play('error'); return; }
+  if (state.gold < c.seed) { toast('ذهبك لا يكفي', 'bad'); Sound.play('error'); return; }
+  state.gold -= c.seed;
+  p.crop = cropId; p.plantedAt = state.total;
+  Sound.play('plant');
+  floatText(p.x + p.w / 2, p.y + 10, 'زرعت ' + c.name, '#c9eeb0');
+  closeModal('modalChoice'); syncHud(); saveGame(true);
+}
+
+function harvestPlot(p) {
+  const c = byId(CROPS, p.crop);
+  const amount = rndi(c.y[0], c.y[1]);
+  const got = addItem(c.id, amount);
+  if (got <= 0) { Sound.play('error'); return; }
+  addXp(Math.round(3 + c.price / 5) * got);
+  Sound.play('harvest');
+  floatText(p.x + p.w / 2, p.y + 6, '+' + got + ' ' + c.name, '#f5dfa0');
+  p.crop = null; p.plantedAt = null;
+  syncHud(); saveGame(true);
+}
+
+function plantTree(o, fruitId) {
+  const f = byId(FRUITS, fruitId);
+  if (!f) return;
+  if (state.level < f.lvl) { toast('يفتح عند المستوى ' + f.lvl, 'bad'); Sound.play('error'); return; }
+  if (state.gold < f.cost) { toast('ذهبك لا يكفي', 'bad'); Sound.play('error'); return; }
+  state.gold -= f.cost;
+  o.fruit = fruitId; o.plantedAt = state.total;
+  Sound.play('plant');
+  floatText(o.x + TILE, o.y + TILE, 'غرست ' + f.name, '#c9eeb0');
+  closeModal('modalChoice'); syncHud(); saveGame(true);
+}
+
+function harvestTree(o) {
+  const f = byId(FRUITS, o.fruit);
+  const amount = rndi(2, 4);
+  const got = addItem(f.id, amount);
+  if (got <= 0) { Sound.play('error'); return; }
+  addXp(Math.round(4 + f.price / 5) * got);
+  Sound.play('harvest');
+  floatText(o.x + TILE, o.y + TILE - 20, '+' + got + ' ' + f.name, '#f5dfa0');
+  o.plantedAt = state.total;
+  syncHud(); saveGame(true);
+}
+
+function penAnimal(pen) { return pen.type ? byId(ANIMALS, pen.type) : null; }
+
+function collectPen(pen) {
+  const a = penAnimal(pen);
+  if (!a || pen.pending <= 0) { Sound.play('error'); toast('مفيش حاجة تتجمع الآن'); return; }
+  const n = Math.floor(pen.pending);
+  const got = addItem(a.product, n);
+  if (got <= 0) { Sound.play('error'); return; }
+  pen.pending -= got;
+  addXp(Math.round(2 + a.price / 6) * got);
+  Sound.play(a.product === 'egg' ? 'egg' : 'milk');
+  floatText(pen.x + pen.w / 2, pen.y + 20, '+' + got + ' ' + a.pname, '#f5dfa0');
+  syncHud(); saveGame(true); renderPen(pen);
+}
+
+function feedPen(pen) {
+  const cost = 14;
+  if (state.gold < cost) { toast('ذهبك لا يكفي', 'bad'); Sound.play('error'); return; }
+  state.gold -= cost;
+  pen.feed = Math.min(100, pen.feed + 45);
+  Sound.play('buy');
+  toast('العلف اتملى', 'good');
+  syncHud(); saveGame(true); renderPen(pen);
+}
+
+function buyAnimal(pen, animalId) {
+  const a = byId(ANIMALS, animalId);
+  if (!a) return;
+  if (state.level < a.lvl) { toast('يفتح عند المستوى ' + a.lvl, 'bad'); Sound.play('error'); return; }
+  if (pen.type && pen.type !== animalId) { toast('الحظيرة فيها نوع تاني', 'bad'); Sound.play('error'); return; }
+  if (pen.count >= a.cap) { toast('الحظيرة مليانة', 'bad'); Sound.play('error'); return; }
+  if (state.gold < a.cost) { toast('ذهبك لا يكفي', 'bad'); Sound.play('error'); return; }
+  state.gold -= a.cost;
+  pen.type = animalId; pen.count++;
+  if (pen.feed <= 0) pen.feed = 30;
+  Sound.play('animal');
+  toast('اشتريت ' + a.one, 'good');
+  syncHud(); saveGame(true); renderPen(pen);
+}
+
+function sellAnimal(pen) {
+  const a = penAnimal(pen);
+  if (!a || pen.count <= 0) return;
+  const back = Math.round(a.cost * 0.6);
+  pen.count--;
+  state.gold += back;
+  if (pen.count === 0) { pen.type = null; pen.pending = 0; pen.acc = 0; }
+  Sound.play('coin');
+  toast('بعت ' + a.one + ' بـ ' + back + ' ذهب', 'good');
+  syncHud(); saveGame(true); renderPen(pen);
+}
+
+function buySilo() {
+  if (state.level < 4) { toast('الصوامع تفتح عند المستوى 4', 'bad'); Sound.play('error'); return; }
+  if (state.silos >= siloCap()) { toast('وصلت للحد الأقصى لمستواك', 'bad'); Sound.play('error'); return; }
+  const c = siloCost();
+  if (state.gold < c) { toast('ذهبك لا يكفي', 'bad'); Sound.play('error'); return; }
+  state.gold -= c; state.silos++;
+  Sound.play('buy');
+  toast('صومعة جديدة! السعة +130', 'good');
+  syncHud(); saveGame(true); renderShop();
+}
+
+function hireWorker() {
+  if (state.workers.length >= workerCap()) { toast('مفيش مكان لمساعد جديد في مستواك', 'bad'); Sound.play('error'); return; }
+  const cost = 120 + state.workers.length * 80;
+  if (state.gold < cost) { toast('ذهبك لا يكفي', 'bad'); Sound.play('error'); return; }
+  state.gold -= cost;
+  state.workers.push({
+    x: 34 * TILE + rnd(-40, 40), y: 36 * TILE + rnd(-40, 40),
+    tx: 34 * TILE, ty: 36 * TILE, state: 'idle', timer: 0, anim: Math.random() * 6,
+    target: null, robe: '#3f6f6f', cap: '#e8ddc4'
+  });
+  Sound.play('buy');
+  toast('وظفت مساعد — هيحصّد ويجمع لوحده', 'good');
+  syncHud(); saveGame(true); renderShop();
+}
+
+function payWages() {
+  const wage = state.workers.length * 8;
+  if (wage <= 0) return;
+  if (state.gold >= wage) {
+    state.gold -= wage;
+    toast('أجور المساعدين: -' + wage + ' ذهب');
+  } else if (state.workers.length) {
+    state.workers.pop();
+    toast('مساعد ساب الشغل — مفيش فلوس للأجر', 'bad');
+  }
+  syncHud();
+}
+
+function updateWorkers(dt) {
+  for (const w of state.workers) {
+    w.timer -= dt;
+    const dx = w.tx - w.x, dy = w.ty - w.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 6) {
+      w.x += dx / d * 78 * dt; w.y += dy / d * 78 * dt;
+      w.moving = true; w.anim += dt * 8;
+    } else {
+      w.moving = false;
+      if (w.state === 'work') {
+        if (w.timer <= 0) {
+          if (w.job === 'plot' && w.target && cropRipe(w.target)) harvestPlot(w.target);
+          else if (w.job === 'pen' && w.target && w.target.pending >= 1) {
+            const a = penAnimal(w.target);
+            if (a) {
+              const n = Math.floor(w.target.pending);
+              const got = addItem(a.product, n);
+              w.target.pending -= got;
+              if (got > 0) addXp(Math.round(2 + a.price / 6) * got);
+            }
+          }
+          w.state = 'idle'; w.target = null;
+        }
+      } else if (w.timer <= 0) {
+        let job = null;
+        for (const p of state.plots.slice(0, plotCount())) if (cropRipe(p)) { job = { kind: 'plot', obj: p }; break; }
+        if (!job) for (const p of state.pens.slice(0, penCount())) if (p.pending >= 1) { job = { kind: 'pen', obj: p }; break; }
+        if (job) {
+          w.job = job.kind; w.target = job.obj;
+          w.tx = job.kind === 'plot' ? job.obj.x + job.obj.w / 2 : job.obj.x + job.obj.w / 2;
+          w.ty = job.kind === 'plot' ? job.obj.y + job.obj.h + 26 : job.obj.y + job.obj.h + 20;
+          w.state = 'work'; w.timer = 1.1;
+        } else {
+          w.tx = 34 * TILE + rnd(-90, 90); w.ty = 37 * TILE + rnd(-70, 70);
+          w.state = 'idle'; w.timer = 2 + Math.random() * 2;
+        }
+      }
+    }
+    collideEntity(w);
+  }
+}
+
+function updateVillagers(dt) {
+  for (const v of world.villagers) {
+    v.wait -= dt;
+    const dx = v.tx - v.x, dy = v.ty - v.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 5) {
+      v.x += dx / d * v.speed * dt; v.y += dy / d * v.speed * dt;
+      v.moving = true; v.anim += dt * 7;
+      v.face = dx < 0 ? -1 : 1;
+    } else {
+      v.moving = false;
+      if (v.wait <= 0) {
+        const a = Math.random() * Math.PI * 2, r = Math.random() * 62;
+        v.tx = v.hx + Math.cos(a) * r; v.ty = v.hy + Math.sin(a) * r;
+        v.wait = 1.5 + Math.random() * 4;
+      }
+    }
+  }
+}
+
+function update(dt) {
+  state.total += dt;
+  state.t += dt;
+  state.tod += dt / DAY_LENGTH;
+  if (state.tod >= 1) {
+    state.tod -= 1; state.day++;
+    payWages();
+    toast('يوم جديد — اليوم ' + state.day, 'good');
+  }
+  if (!state.paused) {
+    let ix = 0, iy = 0;
+    if (keys['a'] || keys['arrowleft']) ix -= 1;
+    if (keys['d'] || keys['arrowright']) ix += 1;
+    if (keys['w'] || keys['arrowup']) iy -= 1;
+    if (keys['s'] || keys['arrowdown']) iy += 1;
+    ix += stick.x; iy += stick.y;
+    const len = Math.hypot(ix, iy);
+    if (len > 1) { ix /= len; iy /= len; }
+    player.moving = len > 0.12;
+    if (player.moving) {
+      const sp = player.speed * (keys['shift'] ? 1.5 : 1);
+      player.x += ix * sp * dt; player.y += iy * sp * dt;
+      player.facing.x = ix; player.facing.y = iy;
+      const fl = Math.hypot(player.facing.x, player.facing.y) || 1;
+      player.facing.x /= fl; player.facing.y /= fl;
+      player.anim += dt * (keys['shift'] ? 12 : 9);
+    } else player.anim += dt * 2;
+    collideEntity(player);
+  }
+
+  for (const pen of state.pens) {
+    const a = penAnimal(pen);
+    if (!a || pen.count <= 0) continue;
+    if (pen.feed > 0) {
+      pen.feed = Math.max(0, pen.feed - dt * a.feedRate * pen.count * 10);
+      pen.acc += dt * pen.count / a.ptime;
+      while (pen.acc >= 1) {
+        pen.acc -= 1;
+        if (pen.pending < pen.count * 3) pen.pending++;
+      }
+    }
+  }
+
+  updateWorkers(dt);
+  updateVillagers(dt);
+
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i];
+    f.t -= dt; f.y -= 26 * dt;
+    if (f.t <= 0) floats.splice(i, 1);
+  }
+
+  const halfW = view.w / (2 * view.scale), halfH = view.h / (2 * view.scale);
+  cam.x += (player.x - cam.x) * Math.min(1, dt * 5.5);
+  cam.y += (player.y - cam.y) * Math.min(1, dt * 5.5);
+  cam.x = WX > halfW * 2 ? clamp(cam.x, halfW, WX - halfW) : WX / 2;
+  cam.y = WY > halfH * 2 ? clamp(cam.y, halfH, WY - halfH) : WY / 2;
+  cam.shake = Math.max(0, cam.shake - dt * 30);
+
+  currentTarget = nearestTarget();
+  const hint = $('#btnHint');
+  const lbl = actionLabel(currentTarget);
+  if (lbl) { hint.textContent = lbl; hint.classList.add('on'); $('#btnAction').classList.remove('idle'); }
+  else { hint.classList.remove('on'); $('#btnAction').classList.add('idle'); }
+
+  state.saveTimer += dt;
+  if (state.saveTimer > 10) { state.saveTimer = 0; saveGame(true); }
+  if (Math.floor(state.t * 3) !== Math.floor((state.t - dt) * 3)) syncHud();
+}
+
+const SAVE_KEY = 'islamic_village_v2';
+
+function saveGame(silent) {
+  const data = {
+    v: 2, ts: Date.now(), gold: state.gold, xp: state.xp, level: state.level,
+    day: state.day, tod: state.tod, total: state.total, inv: state.inv, silos: state.silos,
+    plots: state.plots.map((p) => ({ c: p.crop, at: p.plantedAt === null ? null : Math.round(p.plantedAt * 10) / 10 })),
+    orchard: state.orchard.map((o) => ({ f: o.fruit, at: o.plantedAt === null ? null : Math.round(o.plantedAt * 10) / 10 })),
+    pens: state.pens.map((p) => ({ t: p.type, c: p.count, f: Math.round(p.feed), p: p.pending, a: p.acc })),
+    workers: state.workers.length,
+    px: player.x, py: player.y
+  };
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    if (!silent) toast('تم حفظ اللعبة', 'good');
+  } catch (e) { if (!silent) toast('الحفظ غير متاح على هذا المتصفح', 'bad'); }
+}
+
+function readSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 2) return null;
+    return d;
+  } catch (e) { return null; }
+}
+
+function applySave(d) {
+  state.gold = d.gold || 0;
+  state.xp = d.xp || 0;
+  state.level = clamp(d.level || 1, 1, 100);
+  state.day = d.day || 1;
+  state.tod = typeof d.tod === 'number' ? d.tod : 0.3;
+  state.total = d.total || 0;
+  state.inv = d.inv || {};
+  state.silos = clamp(d.silos || 0, 0, 4);
+  (d.plots || []).forEach((s, i) => {
+    const p = state.plots[i];
+    if (!p) return;
+    p.crop = s.c || null;
+    p.plantedAt = s.at === null || s.at === undefined ? null : s.at;
+  });
+  (d.orchard || []).forEach((s, i) => {
+    const o = state.orchard[i];
+    if (!o) return;
+    o.fruit = s.f || null;
+    o.plantedAt = s.at === null || s.at === undefined ? null : s.at;
+  });
+  (d.pens || []).forEach((s, i) => {
+    const p = state.pens[i];
+    if (!p) return;
+    p.type = s.t || null; p.count = s.c || 0; p.feed = s.f || 0;
+    p.pending = s.p || 0; p.acc = s.a || 0;
+  });
+  state.workers = [];
+  for (let i = 0; i < (d.workers || 0); i++) {
+    state.workers.push({
+      x: 34 * TILE + rnd(-60, 60), y: 36 * TILE + rnd(-60, 60), tx: 34 * TILE, ty: 36 * TILE,
+      state: 'idle', timer: 0, anim: Math.random() * 6, target: null, robe: '#3f6f6f', cap: '#e8ddc4'
+    });
+  }
+  if (typeof d.px === 'number') player.x = d.px;
+  if (typeof d.py === 'number') player.y = d.py;
+  cam.x = player.x; cam.y = player.y;
+}
+
+function newGame() {
+  state.gold = 90; state.xp = 0; state.level = 1;
+  state.day = 1; state.tod = 0.3; state.total = 0;
+  state.inv = {}; state.silos = 0;
+  state.plots.forEach((p) => { p.crop = null; p.plantedAt = null; });
+  state.orchard.forEach((o) => { o.fruit = null; o.plantedAt = null; });
+  state.pens.forEach((p) => { p.type = null; p.count = 0; p.feed = 0; p.pending = 0; p.acc = 0; });
+  state.workers = [];
+  player.x = 30 * TILE; player.y = 27.6 * TILE;
+  player.facing = { x: 0, y: 1 };
+  cam.x = player.x; cam.y = player.y;
+  floats.length = 0;
+  state.running = true; state.paused = false;
+  $('#startScreen').classList.add('off');
+  syncHud(); saveGame(true);
+  toast('أهلًا بك — ازرع أول قطعة أرض', 'good');
+  Sound.resume(); Sound.startMusic();
+}
+let nightF = 0;
+
+function render() {
+  const w = view.w, h = view.h, sc = view.scale;
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const day = Math.sin(clamp(state.tod, 0, 1) * Math.PI);
+  nightF = 1 - day;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(sc, sc);
+  ctx.translate(-cam.x, -cam.y);
+  drawGround();
+  drawSorted();
+  drawFloats();
+  ctx.restore();
+  drawLighting(w, h);
+}
+
+function drawGround() {
+  const halfW = view.w / (2 * view.scale) + 90, halfH = view.h / (2 * view.scale) + 90;
+  const x0 = cam.x - halfW, y0 = cam.y - halfH, w = halfW * 2, h = halfH * 2;
+  const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
+  g.addColorStop(0, '#5d8a42');
+  g.addColorStop(0.5, '#6b9a4b');
+  g.addColorStop(1, '#5a8540');
+  ctx.fillStyle = g;
+  ctx.fillRect(x0, y0, w, h);
+
+  for (const p of world.patches) {
+    if (p.x < x0 - p.rx || p.x > x0 + w + p.rx || p.y < y0 - p.ry || p.y > y0 + h + p.ry) continue;
+    ctx.fillStyle = p.c;
+    ell(ctx, p.x, p.y, p.rx, p.ry);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = 'rgba(46,72,30,.30)';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (const t of world.tufts) {
+    if (t.x < x0 || t.x > x0 + w || t.y < y0 || t.y > y0 + h) continue;
+    ctx.beginPath();
+    ctx.moveTo(t.x, t.y + 5); ctx.lineTo(t.x + 1.5, t.y);
+    ctx.moveTo(t.x + 5, t.y + 5); ctx.lineTo(t.x + 6.5, t.y + 1);
+    ctx.stroke();
+  }
+
+  for (const r of world.dirtRects) {
+    if (r.x > x0 + w || r.x + r.w < x0 || r.y > y0 + h || r.y + r.h < y0) continue;
+    const dg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    dg.addColorStop(0, '#b08a5c');
+    dg.addColorStop(1, '#9c7549');
+    ctx.fillStyle = dg;
+    if (r.r) {
+      rr(ctx, r.x, r.y, r.w, r.h, r.r);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(70,48,24,.22)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else ctx.fillRect(r.x, r.y, r.w, r.h);
+  }
+  for (const d of world.dirtDots) {
+    if (d.x < x0 || d.x > x0 + w || d.y < y0 || d.y > y0 + h) continue;
+    ctx.fillStyle = d.a < 0.5 ? 'rgba(96,66,34,.18)' : 'rgba(255,240,208,.12)';
+    circ(ctx, d.x, d.y, d.s);
+    ctx.fill();
+  }
+  for (const b of world.bushes) {
+    if (Math.abs(b.x - cam.x) > halfW + 60 || Math.abs(b.y - cam.y) > halfH + 60) continue;
+    const s = b.s;
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ell(ctx, b.x, b.y + 4 * s, 15 * s, 6 * s); ctx.fill();
+    ctx.fillStyle = '#3f7136';
+    circ(ctx, b.x - 8 * s, b.y - 2 * s, 10 * s); ctx.fill();
+    circ(ctx, b.x + 8 * s, b.y - 1 * s, 9 * s); ctx.fill();
+    ctx.fillStyle = '#4d8641';
+    circ(ctx, b.x, b.y - 8 * s, 11 * s); ctx.fill();
+    if (b.seed > 0.7) {
+      ctx.fillStyle = '#d9554a';
+      circ(ctx, b.x - 4 * s, b.y - 10 * s, 2 * s); ctx.fill();
+      circ(ctx, b.x + 5 * s, b.y - 6 * s, 2 * s); ctx.fill();
+    }
+  }
+  for (const f of world.flowers) {
+    if (Math.abs(f.x - cam.x) > halfW + 40 || Math.abs(f.y - cam.y) > halfH + 40) continue;
+    const c = f.c < 0.3 ? '#f0d76a' : f.c < 0.55 ? '#f2eef4' : f.c < 0.8 ? '#e08fa8' : '#a9c6f0';
+    ctx.fillStyle = c;
+    circ(ctx, f.x, f.y, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    circ(ctx, f.x - 1, f.y - 1, 1.1); ctx.fill();
+  }
+}
+
+function drawSorted() {
+  const list = [];
+  for (const t of world.trees) list.push({ y: t.y, k: 0, o: t });
+  for (const b of world.buildings) list.push({ y: b.y + b.h, k: 1, o: b });
+  const silos = Math.min(state.silos, world.siloSpots.length);
+  for (let i = 0; i < silos; i++) list.push({ y: world.siloSpots[i].y + 20, k: 2, o: world.siloSpots[i] });
+  for (let i = 0; i < state.pens.length; i++) list.push({ y: state.pens[i].y + state.pens[i].h, k: 3, o: state.pens[i], locked: i >= penCount() });
+  for (let i = 0; i < state.plots.length; i++) list.push({ y: state.plots[i].y + state.plots[i].h, k: 4, o: state.plots[i], locked: i >= plotCount() });
+  for (let i = 0; i < state.orchard.length; i++) list.push({ y: state.orchard[i].y + TILE * 2, k: 5, o: state.orchard[i], locked: i >= orchardCount() });
+  for (const p of world.props) list.push({ y: p.y, k: 9, o: p });
+  for (const v of world.villagers) list.push({ y: v.y, k: 6, o: v });
+  if (world.shopkeeper) list.push({ y: world.shopkeeper.y, k: 6, o: world.shopkeeper });
+  for (const wk of state.workers) list.push({ y: wk.y, k: 7, o: wk });
+  list.push({ y: player.y, k: 8, o: player });
+  list.sort((a, b) => a.y - b.y);
+  const halfW = view.w / (2 * view.scale) + 240, halfH = view.h / (2 * view.scale) + 260;
+  for (const it of list) {
+    const o = it.o;
+    if (Math.abs(o.x - cam.x) > halfW || Math.abs(o.y - cam.y) > halfH) continue;
+    if (it.k === 0) drawTree(o);
+    else if (it.k === 1) drawBuilding(o);
+    else if (it.k === 2) drawSilo(o);
+    else if (it.k === 3) drawPen(o, it.locked);
+    else if (it.k === 4) drawPlot(o, it.locked);
+    else if (it.k === 5) drawOrchard(o, it.locked);
+    else if (it.k === 6) drawPerson(o);
+    else if (it.k === 7) drawWorker(o);
+    else if (it.k === 9) drawProp(o);
+    else drawPlayer();
+  }
+  for (let i = 0; i < penCount(); i++) drawAnimals(state.pens[i]);
+}
+
+function drawLock(cx, cy) {
+  ctx.fillStyle = 'rgba(20,14,6,.55)';
+  rr(ctx, cx - 9, cy - 8, 18, 14, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(240,230,200,.75)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 9, 5, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(240,230,200,.85)';
+  circ(ctx, cx, cy - 1, 2); ctx.fill();
+}
+
+function drawProp(p) {
+  const x = p.x, y = p.y;
+  ctx.save();
+  if (p.t === 'palm') {
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ell(ctx, 4, 4, 16, 6); ctx.fill();
+    ctx.strokeStyle = '#8a6a44';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 6, y - 34, x + 2, y - 62);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,90,54,.7)';
+    ctx.lineWidth = 2;
+    for (let i = 1; i < 5; i++) {
+      const ty = y - i * 12;
+      ctx.beginPath();
+      ctx.moveTo(x - 3 + i * 0.4, ty);
+      ctx.lineTo(x + 6 + i * 0.4, ty + 2);
+      ctx.stroke();
+    }
+    const fr = ['#3f7a35', '#4d8f3d', '#356b30'];
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI + i * (Math.PI / 6);
+      ctx.strokeStyle = fr[i % 3];
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y - 62);
+      ctx.quadraticCurveTo(x + 2 + Math.cos(a) * 26, y - 62 + Math.sin(a) * 16 - 6,
+        x + 2 + Math.cos(a) * 40, y - 62 + Math.sin(a) * 26 + 6);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#8a5a2a';
+    circ(ctx, x + 2, y - 60, 4); ctx.fill();
+    ctx.restore();
+    return;
+  }
+  if (p.t === 'well') {
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ell(ctx, x, y + 12, 32, 11); ctx.fill();
+    ctx.fillStyle = '#7a5b3a';
+    rr(ctx, x - 25, y - 46, 6, 40, 3); ctx.fill();
+    rr(ctx, x + 19, y - 46, 6, 40, 3); ctx.fill();
+    ctx.fillStyle = '#a2473a';
+    ctx.beginPath();
+    ctx.moveTo(x - 34, y - 42); ctx.lineTo(x + 34, y - 42);
+    ctx.lineTo(x + 23, y - 62); ctx.lineTo(x - 23, y - 62);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    ctx.fillRect(x - 34, y - 46, 68, 6);
+    ctx.fillStyle = '#c4beb0';
+    ell(ctx, x, y + 4, 27, 17); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,84,74,.35)';
+    ctx.lineWidth = 2;
+    ell(ctx, x, y + 4, 27, 17); ctx.stroke();
+    ctx.fillStyle = '#a09a8c';
+    ell(ctx, x, y + 1, 20, 12); ctx.fill();
+    ctx.fillStyle = '#22333d';
+    ell(ctx, x, y, 15, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.2)';
+    ell(ctx, x, y, 15, 8); ctx.stroke();
+    ctx.fillStyle = '#6b4a2f';
+    rr(ctx, x - 5, y - 30, 10, 10, 3); ctx.fill();
+    ctx.strokeStyle = '#d9c9a8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y - 30); ctx.lineTo(x, y - 39); ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (p.t === 'hay') {
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ell(ctx, x, y + 4, 24, 8); ctx.fill();
+    const g = ctx.createLinearGradient(x, y - 40, x, y + 4);
+    g.addColorStop(0, '#e8ca72');
+    g.addColorStop(1, '#bd973f');
+    ctx.fillStyle = g;
+    rr(ctx, x - 22, y - 36, 44, 40, 15); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,88,26,.3)';
+    ctx.lineWidth = 2;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x + i * 8, y - 30); ctx.lineTo(x + i * 8 + 3, y - 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(90,62,20,.35)';
+    ctx.lineWidth = 4;
+    rr(ctx, x - 22, y - 20, 44, 5, 2); ctx.stroke();
+  } else if (p.t === 'crate') {
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ell(ctx, x, y + 2, 18, 6); ctx.fill();
+    ctx.fillStyle = '#b07c42';
+    rr(ctx, x - 16, y - 30, 32, 30, 5); ctx.fill();
+    ctx.strokeStyle = '#7a5228';
+    ctx.lineWidth = 3;
+    rr(ctx, x - 16, y - 30, 32, 30, 5); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 16, y - 30); ctx.lineTo(x + 16, y);
+    ctx.moveTo(x + 16, y - 30); ctx.lineTo(x - 16, y);
+    ctx.stroke();
+  } else if (p.t === 'barrel') {
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ell(ctx, x, y + 2, 14, 5); ctx.fill();
+    ctx.fillStyle = '#8d5c33';
+    rr(ctx, x - 12, y - 29, 24, 29, 7); ctx.fill();
+    ctx.strokeStyle = '#5c3b1f';
+    ctx.lineWidth = 3;
+    rr(ctx, x - 12, y - 29, 24, 29, 7); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y - 20); ctx.lineTo(x + 12, y - 20);
+    ctx.moveTo(x - 12, y - 9); ctx.lineTo(x + 12, y - 9);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTree(t) {
+  const s = t.s;
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  ell(ctx, 3, 6, 26 * s, 9 * s); ctx.fill();
+  ctx.fillStyle = '#6b4a2f';
+  rr(ctx, -5 * s, -30 * s, 10 * s, 36 * s, 4 * s); ctx.fill();
+  if (t.v === 2) {
+    const g = ctx.createLinearGradient(0, -90 * s, 0, -20 * s);
+    g.addColorStop(0, '#4c8a3f');
+    g.addColorStop(1, '#2f6631');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, -92 * s);
+    ctx.quadraticCurveTo(24 * s, -46 * s, 16 * s, -18 * s);
+    ctx.quadraticCurveTo(0, -12 * s, -16 * s, -18 * s);
+    ctx.quadraticCurveTo(-24 * s, -46 * s, 0, -92 * s);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(150,210,130,.16)';
+    ell(ctx, -5 * s, -62 * s, 8 * s, 18 * s); ctx.fill();
+  } else {
+    const g = ctx.createRadialGradient(-9 * s, -54 * s, 4, 0, -44 * s, 36 * s);
+    g.addColorStop(0, '#69ad51');
+    g.addColorStop(0.55, '#43893c');
+    g.addColorStop(1, '#2c6630');
+    ctx.fillStyle = g;
+    circ(ctx, -14 * s, -42 * s, 19 * s); ctx.fill();
+    circ(ctx, 14 * s, -42 * s, 18 * s); ctx.fill();
+    circ(ctx, 0, -57 * s, 22 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(190,236,150,.20)';
+    circ(ctx, -7 * s, -64 * s, 10 * s); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBuilding(b) {
+  const x = b.x, y = b.y, w = b.w, h = b.h;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.20)';
+  rr(ctx, x + 10, y + h - 12, w - 4, 20, 10); ctx.fill();
+
+  if (b.type === 'mosque') {
+    ctx.fillStyle = '#f6ecd2';
+    rr(ctx, x + 8, y + h * 0.42, w - 16, h * 0.58, 8); ctx.fill();
+    ctx.fillStyle = 'rgba(140,110,70,.18)';
+    ctx.fillRect(x + 8, y + h - 16, w - 16, 16);
+    ctx.strokeStyle = 'rgba(150,124,80,.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + h * 0.42 + 8); ctx.lineTo(x + w - 8, y + h * 0.42 + 8);
+    ctx.stroke();
+    const cx = x + w / 2, cy = y + h * 0.44;
+    const dg = ctx.createLinearGradient(cx - w * 0.2, cy - h * 0.44, cx + w * 0.2, cy);
+    dg.addColorStop(0, '#b9cfa4');
+    dg.addColorStop(0.55, '#8fae7d');
+    dg.addColorStop(1, '#6d8f60');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.34, cy);
+    ctx.bezierCurveTo(cx - w * 0.34, cy - h * 0.46, cx + w * 0.34, cy - h * 0.46, cx + w * 0.34, cy);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,95,60,.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.22)';
+    ctx.lineWidth = 1.5;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i * w * 0.09, cy - 4);
+      ctx.lineTo(cx + i * w * 0.09 * 0.5, cy - h * 0.3);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.18, cy - h * 0.12);
+    ctx.bezierCurveTo(cx - w * 0.14, cy - h * 0.32, cx - w * 0.02, cy - h * 0.34, cx + w * 0.02, cy - h * 0.32);
+    ctx.bezierCurveTo(cx - w * 0.06, cy - h * 0.2, cx - w * 0.12, cy - h * 0.12, cx - w * 0.18, cy - h * 0.12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#b8a37a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, cy - h * 0.42); ctx.lineTo(cx, cy - h * 0.52); ctx.stroke();
+    ctx.fillStyle = '#d9b451';
+    circ(ctx, cx, cy - h * 0.56, 5); ctx.fill();
+    ctx.fillStyle = '#8fae7d';
+    circ(ctx, cx + 2, cy - h * 0.565, 4); ctx.fill();
+    const mx = x + 16;
+    ctx.fillStyle = '#eee3cc';
+    ctx.fillRect(mx, y + h * 0.14, 15, h * 0.86);
+    ctx.fillStyle = '#d9b451';
+    circ(ctx, mx + 7.5, y + h * 0.14, 8.5); ctx.fill();
+    ctx.fillStyle = '#3f6f5a';
+    rr(ctx, cx - 15, y + h - 32, 30, 32, 11); ctx.fill();
+    ctx.fillStyle = 'rgba(255,214,140,' + (0.14 + nightF * 0.55) + ')';
+    rr(ctx, x + w * 0.22, y + h * 0.62, 12, 18, 4); ctx.fill();
+    rr(ctx, x + w * 0.7, y + h * 0.62, 12, 18, 4); ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (b.type === 'barn') {
+    const wall = ctx.createLinearGradient(0, y + h * 0.3, 0, y + h);
+    wall.addColorStop(0, '#c08a4e');
+    wall.addColorStop(1, '#a06d38');
+    ctx.fillStyle = wall;
+    rr(ctx, x + 6, y + h * 0.34, w - 12, h * 0.66, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,58,24,.35)';
+    ctx.lineWidth = 2;
+    for (let i = 1; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x + 6 + (w - 12) * i / 6, y + h * 0.36);
+      ctx.lineTo(x + 6 + (w - 12) * i / 6, y + h - 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#8f4a34';
+    ctx.beginPath();
+    ctx.moveTo(x - 2, y + h * 0.36);
+    ctx.lineTo(x + w + 2, y + h * 0.36);
+    ctx.lineTo(x + w * 0.5, y + 2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.beginPath();
+    ctx.moveTo(x + 10, y + h * 0.34); ctx.lineTo(x + w * 0.5, y + h * 0.34);
+    ctx.lineTo(x + w * 0.5, y + 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5f3a22';
+    rr(ctx, x + w * 0.28, y + h * 0.6, w * 0.44, h * 0.4, 4); ctx.fill();
+    ctx.strokeStyle = '#c9a24a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.28, y + h * 0.6); ctx.lineTo(x + w * 0.72, y + h);
+    ctx.moveTo(x + w * 0.72, y + h * 0.6); ctx.lineTo(x + w * 0.28, y + h);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  const wall = b.type === 'shop' ? '#e3d0a8' : '#ecdfc2';
+  const roofY = y + h * 0.38;
+  const wg = ctx.createLinearGradient(0, roofY, 0, y + h);
+  wg.addColorStop(0, wall);
+  wg.addColorStop(1, b.type === 'shop' ? '#c8b083' : '#d3c39f');
+  ctx.fillStyle = wg;
+  rr(ctx, x + 8, roofY, w - 16, h * 0.62, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.09)';
+  ctx.fillRect(x + 8, y + h - 14, w - 16, 14);
+
+  const rg = ctx.createLinearGradient(0, y, 0, roofY + 8);
+  rg.addColorStop(0, '#c25d3c');
+  rg.addColorStop(1, '#9d452e');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(x - 2, roofY + 8);
+  ctx.lineTo(x + w + 2, roofY + 8);
+  ctx.lineTo(x + w - 20, y + 2);
+  ctx.lineTo(x + 20, y + 2);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.15)';
+  ctx.fillRect(x - 2, roofY + 2, w + 4, 7);
+  ctx.fillStyle = 'rgba(255,255,255,.12)';
+  ctx.beginPath();
+  ctx.moveTo(x + 22, roofY + 4); ctx.lineTo(x + w * 0.5, roofY + 4);
+  ctx.lineTo(x + w * 0.5 - 6, y + 5); ctx.lineTo(x + 26, y + 5);
+  ctx.closePath(); ctx.fill();
+  if (b.type === 'house') {
+    ctx.fillStyle = '#b0876a';
+    rr(ctx, x + w - 34, y - 14, 14, 22, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    rr(ctx, x + w - 32, y - 12, 4, 18, 2); ctx.fill();
+  }
+
+  const winY = b.type === 'shop' ? roofY + 40 : roofY + 22;
+  ctx.fillStyle = 'rgba(255,214,140,' + (0.18 + nightF * 0.6) + ')';
+  rr(ctx, x + 24, winY, 24, 20, 4); ctx.fill();
+  rr(ctx, x + w - 48, winY, 24, 20, 4); ctx.fill();
+  ctx.strokeStyle = '#8a6a45'; ctx.lineWidth = 2.5;
+  ctx.strokeRect(x + 24, winY, 24, 20);
+  ctx.strokeRect(x + w - 48, winY, 24, 20);
+  ctx.strokeStyle = 'rgba(120,90,50,.55)'; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(x + 36, winY); ctx.lineTo(x + 36, winY + 20);
+  ctx.moveTo(x + w - 36, winY); ctx.lineTo(x + w - 36, winY + 20);
+  ctx.stroke();
+
+  ctx.fillStyle = '#6b4a2f';
+  rr(ctx, x + w / 2 - 16, y + h - 40, 32, 40, 9); ctx.fill();
+  ctx.fillStyle = '#c9a24a';
+  circ(ctx, x + w / 2 + 9, y + h - 20, 2.4); ctx.fill();
+
+  if (b.type === 'shop') {
+    ctx.fillStyle = '#5c3b23';
+    rr(ctx, x + 12, roofY + 10, w - 24, 19, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(217,180,81,.5)';
+    ctx.lineWidth = 1.5;
+    rr(ctx, x + 12, roofY + 10, w - 24, 19, 5); ctx.stroke();
+    ctx.fillStyle = '#f5dfa0';
+    ctx.font = 'bold 14px "Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('السوق', x + w / 2, roofY + 20);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + h - 6);
+    ctx.lineTo(x + w - 4, y + h - 6);
+    ctx.lineTo(x + w - 10, y + h - 30);
+    ctx.lineTo(x + 10, y + h - 30);
+    ctx.closePath(); ctx.clip();
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = i % 2 ? '#f2e6cd' : '#b8483c';
+      ctx.fillRect(x + i * (w / 10), y + h - 30, w / 10 + 1, 24);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.fillRect(x + 4, y + h - 8, w - 8, 4);
+  }
+  ctx.restore();
+}
+
+function drawSilo(s) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.fillStyle = 'rgba(0,0,0,.20)';
+  ell(ctx, 4, 26, 30, 11); ctx.fill();
+  const g = ctx.createLinearGradient(-24, 0, 24, 0);
+  g.addColorStop(0, '#9aa3a8');
+  g.addColorStop(0.35, '#dfe4e6');
+  g.addColorStop(0.7, '#b9c1c5');
+  g.addColorStop(1, '#8b9499');
+  ctx.fillStyle = g;
+  rr(ctx, -22, -44, 44, 70, 6); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,100,106,.5)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-22, -28 + i * 18); ctx.lineTo(22, -28 + i * 18);
+    ctx.stroke();
+  }
+  const rg = ctx.createLinearGradient(0, -66, 0, -42);
+  rg.addColorStop(0, '#e9eef0');
+  rg.addColorStop(1, '#aab2b7');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-24, -44);
+  ctx.quadraticCurveTo(-22, -68, 0, -68);
+  ctx.quadraticCurveTo(22, -68, 24, -44);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7d868b';
+  rr(ctx, -4, -78, 8, 12, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,130,136,.8)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(15, -40); ctx.lineTo(15, 20);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPen(pen, locked) {
+  const x = pen.x, y = pen.y, w = pen.w, h = pen.h;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.12)';
+  rr(ctx, x + 6, y + h - 6, w - 6, 14, 8); ctx.fill();
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#dcc28c');
+  g.addColorStop(1, '#c9ab72');
+  ctx.fillStyle = g;
+  rr(ctx, x, y, w, h, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(255,244,204,.35)';
+  for (let i = 0; i < 12; i++) {
+    const hx = x + 14 + ((i * 37) % (w - 30)), hy = y + 16 + ((i * 53) % (h - 40));
+    ctx.save();
+    ctx.translate(hx, hy); ctx.rotate(i * 0.6);
+    rr(ctx, -7, -1.5, 14, 3, 1.5); ctx.fill();
+    ctx.restore();
+  }
+  const sh = { x: x + 10, y: y + 8, w: 46, h: 34 };
+  ctx.fillStyle = '#8f5a35';
+  rr(ctx, sh.x, sh.y + 12, sh.w, sh.h, 4); ctx.fill();
+  ctx.fillStyle = '#a8532f';
+  ctx.beginPath();
+  ctx.moveTo(sh.x - 5, sh.y + 14);
+  ctx.lineTo(sh.x + sh.w + 5, sh.y + 14);
+  ctx.lineTo(sh.x + sh.w / 2, sh.y - 6);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(30,18,8,.35)';
+  rr(ctx, sh.x + 8, sh.y + 22, sh.w - 16, sh.h - 14, 3); ctx.fill();
+
+  const tx = x + w - 46, ty = y + h - 40;
+  ctx.fillStyle = '#7a5330';
+  rr(ctx, tx, ty, 34, 16, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(90,160,200,.65)';
+  rr(ctx, tx + 3, ty + 3, 28, 10, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(tx + 6, ty + 8); ctx.lineTo(tx + 18, ty + 8);
+  ctx.stroke();
+
+  const railY = [y + 9, y + 17];
+  const frontY = [y + h - 17, y + h - 9];
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#9a6f42';
+  ctx.lineWidth = 4;
+  for (const ry of railY.concat(frontY)) {
+    ctx.beginPath(); ctx.moveTo(x + 3, ry); ctx.lineTo(x + w - 3, ry); ctx.stroke();
+  }
+  ctx.strokeStyle = '#7a5330';
+  ctx.lineWidth = 5;
+  const posts = [x + 5, x + w * 0.25, x + w * 0.5, x + w * 0.75, x + w - 5];
+  for (const px of posts) {
+    ctx.beginPath(); ctx.moveTo(px, y + 6); ctx.lineTo(px, y + 20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px, y + h - 20); ctx.lineTo(px, y + h - 4); ctx.stroke();
+  }
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#7a5330';
+  ctx.beginPath();
+  ctx.moveTo(x + 5, y + 14); ctx.lineTo(x + 5, y + h - 14);
+  ctx.moveTo(x + w - 5, y + 14); ctx.lineTo(x + w - 5, y + h - 14);
+  ctx.stroke();
+
+  if (locked) {
+    ctx.fillStyle = 'rgba(40,30,14,.35)';
+    rr(ctx, x, y, w, h, 12); ctx.fill();
+    drawLock(x + w / 2, y + h * 0.55);
+    ctx.fillStyle = 'rgba(245,235,210,.85)';
+    ctx.font = 'bold 11.5px "Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('حظيرة مقفولة', x + w / 2, y + h * 0.55 + 26);
+  } else if (!pen.type) {
+    ctx.fillStyle = 'rgba(30,20,10,.30)';
+    ctx.font = 'bold 12px "Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('حظيرة فاضية', x + w / 2, y + h * 0.62);
+  } else {
+    const a = penAnimal(pen);
+    const bw = Math.min(1, pen.feed / 100);
+    ctx.fillStyle = 'rgba(20,14,6,.45)';
+    rr(ctx, x + w / 2 - 24, y + 6, 48, 5, 3); ctx.fill();
+    ctx.fillStyle = bw > 0.35 ? '#8fc45f' : '#d4695c';
+    rr(ctx, x + w / 2 - 24, y + 6, 48 * bw, 5, 3); ctx.fill();
+    if (pen.pending >= 1) {
+      const pulse = 0.6 + Math.sin(state.t * 3) * 0.3;
+      ctx.fillStyle = 'rgba(245,223,160,' + pulse + ')';
+      ctx.beginPath();
+      const sx = x + w - 18, sy = y + 18;
+      ctx.moveTo(sx, sy - 7); ctx.lineTo(sx + 2.5, sy - 2); ctx.lineTo(sx + 8, sy);
+      ctx.lineTo(sx + 2.5, sy + 2); ctx.lineTo(sx, sy + 7); ctx.lineTo(sx - 2.5, sy + 2);
+      ctx.lineTo(sx - 8, sy); ctx.lineTo(sx - 2.5, sy - 2);
+      ctx.closePath(); ctx.fill();
+    }
+    if (a && pen.feed <= 0) {
+      ctx.fillStyle = '#ff9c8f';
+      ctx.font = 'bold 13px "Segoe UI",Tahoma,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', x + w - 16, y + h * 0.5);
+    }
+  }
+  ctx.restore();
+}
+
+function drawAnimals(pen) {
+  const a = penAnimal(pen);
+  if (!a || pen.count <= 0) return;
+  ctx.save();
+  const slots = [[0.3, 0.5], [0.68, 0.52], [0.32, 0.8], [0.7, 0.82], [0.5, 0.66]];
+  for (let i = 0; i < pen.count; i++) {
+    const t = state.t * 0.5 + i * 2.1;
+    const sl = slots[i % slots.length];
+    const bx = pen.x + pen.w * sl[0] + Math.sin(t) * 9;
+    const by = pen.y + pen.h * sl[1] + Math.cos(t * 0.8) * 6;
+    drawAnimal(a.id, bx, by, Math.sin(t * 1.2) > 0 ? 1 : -1, i);
+  }
+  ctx.restore();
+}
+
+function drawAnimal(id, x, y, face, seed) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  ell(ctx, 0, 2, 15, 5); ctx.fill();
+  ctx.scale(face, 1);
+  if (id === 'chicken') {
+    ctx.fillStyle = '#f6f2e6';
+    ell(ctx, 0, -8, 10, 8); ctx.fill();
+    ctx.fillStyle = '#fbf8ef';
+    circ(ctx, 6, -15, 5.5); ctx.fill();
+    ctx.fillStyle = '#d9503f';
+    circ(ctx, 6, -20, 2.4); ctx.fill();
+    circ(ctx, 3.4, -19.4, 1.8); ctx.fill();
+    ctx.fillStyle = '#e8a13c';
+    ctx.beginPath();
+    ctx.moveTo(10.5, -15.5); ctx.lineTo(14, -14); ctx.lineTo(10.5, -12.6);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2a2018';
+    circ(ctx, 7.4, -16.2, 1.1); ctx.fill();
+    ctx.strokeStyle = '#e8a13c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-2, -1); ctx.lineTo(-2, 2);
+    ctx.moveTo(3, -1); ctx.lineTo(3, 2);
+    ctx.stroke();
+    ctx.fillStyle = '#e6dfcd';
+    ell(ctx, -9, -10, 4, 5, -0.4); ctx.fill();
+  } else if (id === 'goat' || id === 'sheep') {
+    const fluffy = id === 'sheep';
+    ctx.fillStyle = fluffy ? '#f4f1e8' : '#e8dfcb';
+    if (fluffy) {
+      circ(ctx, -6, -10, 8); ctx.fill();
+      circ(ctx, 2, -12, 9); ctx.fill();
+      circ(ctx, 9, -9, 7); ctx.fill();
+      circ(ctx, -1, -6, 9); ctx.fill();
+    } else {
+      ell(ctx, 0, -10, 14, 8); ctx.fill();
+    }
+    ctx.fillStyle = fluffy ? '#3f3a35' : '#c9bda4';
+    circ(ctx, 12, -14, 5.4); ctx.fill();
+    ctx.fillStyle = '#2a2520';
+    circ(ctx, 13.5, -15, 1.1); ctx.fill();
+    if (!fluffy) {
+      ctx.strokeStyle = '#8d7a5c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(11, -19, 4, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = fluffy ? '#4a443c' : '#b3a68c';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-8, -3); ctx.lineTo(-8, 2);
+    ctx.moveTo(5, -3); ctx.lineTo(5, 2);
+    ctx.stroke();
+  } else if (id === 'cow' || id === 'buffalo') {
+    const dark = id === 'buffalo';
+    ctx.fillStyle = dark ? '#6d6a63' : '#f2ecdc';
+    ell(ctx, 0, -11, 16, 9); ctx.fill();
+    if (!dark) {
+      ctx.fillStyle = '#4a423a';
+      circ(ctx, -6, -12, 3.4); ctx.fill();
+      circ(ctx, 5, -8, 2.6); ctx.fill();
+    }
+    ctx.fillStyle = dark ? '#5c5952' : '#e6dfcd';
+    circ(ctx, 14, -16, 6); ctx.fill();
+    ctx.fillStyle = dark ? '#3d3a35' : '#4a423a';
+    circ(ctx, 15.6, -17, 1.2); ctx.fill();
+    ctx.strokeStyle = '#d8cba8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(12, -21, 3.4, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.moveTo(17, -21);
+    ctx.arc(17, -21, 3, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.strokeStyle = dark ? '#4a4741' : '#d8cba8';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-9, -3); ctx.lineTo(-9, 2);
+    ctx.moveTo(4, -3); ctx.lineTo(4, 2);
+    ctx.moveTo(10, -3); ctx.lineTo(10, 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPlot(p, locked) {
+  if (locked) {
+    ctx.save();
+    const g0 = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+    g0.addColorStop(0, '#6f6440');
+    g0.addColorStop(1, '#5c5335');
+    ctx.fillStyle = g0;
+    rr(ctx, p.x, p.y, p.w, p.h, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,32,14,.4)';
+    ctx.lineWidth = 2.5;
+    rr(ctx, p.x, p.y, p.w, p.h, 10); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,150,80,.5)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const gx = p.x + 12 + ((i * 29) % (p.w - 24)), gy = p.y + 14 + ((i * 41) % (p.h - 26));
+      ctx.beginPath();
+      ctx.moveTo(gx, gy + 5); ctx.lineTo(gx + 1.5, gy);
+      ctx.moveTo(gx + 5, gy + 5); ctx.lineTo(gx + 6.5, gy + 1);
+      ctx.stroke();
+    }
+    drawLock(p.x + p.w / 2, p.y + p.h / 2 - 4);
+    ctx.fillStyle = 'rgba(245,235,210,.8)';
+    ctx.font = 'bold 10.5px "Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('أرض مقفولة', p.x + p.w / 2, p.y + p.h / 2 + 20);
+    ctx.restore();
+    return;
+  }
+  const ripe = cropRipe(p);
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.16)';
+  rr(ctx, p.x + 5, p.y + p.h - 8, p.w - 4, 12, 6); ctx.fill();
+  const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+  g.addColorStop(0, '#8b6440');
+  g.addColorStop(1, '#6d4c2f');
+  ctx.fillStyle = g;
+  rr(ctx, p.x, p.y, p.w, p.h, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(58,38,18,.42)';
+  ctx.lineWidth = 3;
+  rr(ctx, p.x, p.y, p.w, p.h, 10); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,.12)';
+  ctx.lineWidth = 2;
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(p.x + 9, p.y + (p.h / 4) * i);
+    ctx.lineTo(p.x + p.w - 9, p.y + (p.h / 4) * i);
+    ctx.stroke();
+  }
+  if (!p.crop) {
+    ctx.strokeStyle = 'rgba(255,255,255,.12)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 8]);
+    rr(ctx, p.x + p.w / 2 - 24, p.y + p.h / 2 - 16, 48, 32, 8); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,.24)';
+    ctx.font = 'bold 12px "Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('أرض فاضية', p.x + p.w / 2, p.y + p.h / 2);
+    ctx.restore();
+    return;
+  }
+  const c = byId(CROPS, p.crop);
+  const r = cropRatio(p);
+  const stage = r >= 1 ? 3 : r > 0.66 ? 2 : r > 0.33 ? 1 : 0;
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  const spots = [[-26, 16], [0, 22], [26, 14], [-16, -8], [14, -6], [0, -20], [-28, -18], [28, -20]];
+  for (let i = 0; i < spots.length; i++) {
+    const bx = cx + spots[i][0], by = cy + spots[i][1];
+    const sway = Math.sin(state.t * 1.5 + i) * (stage >= 2 ? 2.2 : 1);
+    const hgt = stage === 0 ? 9 : stage === 1 ? 16 : stage === 2 ? 22 : 26;
+    ctx.strokeStyle = stage >= 3 ? '#7f8b3a' : '#4e8f42';
+    ctx.lineWidth = stage >= 3 ? 3.4 : 2.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx, by + 3);
+    ctx.lineTo(bx + sway, by - hgt);
+    ctx.stroke();
+    ctx.fillStyle = stage >= 3 ? '#6f9c3c' : '#57a24c';
+    const lv = stage === 0 ? 3 : 4.4;
+    ell(ctx, bx - lv + sway * 0.5, by - hgt * 0.55, lv, lv * 0.5, -0.5); ctx.fill();
+    ell(ctx, bx + lv + sway * 0.5, by - hgt * 0.55, lv, lv * 0.5, 0.5); ctx.fill();
+    if (stage >= 2) {
+      ctx.fillStyle = c.color;
+      if (c.shape === 'root') {
+        ell(ctx, bx + sway, by - 1, 4, 6); ctx.fill();
+      } else if (c.shape === 'grain') {
+        for (let k = 0; k < 3; k++) {
+          ell(ctx, bx + sway - 3, by - hgt + 4 + k * 5, 3.4, 4.6, -0.3); ctx.fill();
+          ell(ctx, bx + sway + 3, by - hgt + 4 + k * 5, 3.4, 4.6, 0.3); ctx.fill();
+        }
+        ell(ctx, bx + sway, by - hgt - 2, 3.2, 5); ctx.fill();
+      } else if (c.shape === 'round') {
+        circ(ctx, bx + sway, by - hgt + 2, stage >= 3 ? 5.4 : 3.6); ctx.fill();
+      } else if (c.shape === 'oval') {
+        ell(ctx, bx + sway, by - hgt + 2, 3.6, 5.6, 0.2); ctx.fill();
+      } else {
+        circ(ctx, bx + sway - 2, by - hgt + 2, 3.4); ctx.fill();
+        circ(ctx, bx + sway + 3, by - hgt + 4, 2.6); ctx.fill();
+      }
+    }
+  }
+  if (ripe) {
+    const pulse = 0.55 + Math.sin(state.t * 3) * 0.3;
+    ctx.fillStyle = 'rgba(245,223,160,' + pulse + ')';
+    const sx = p.x + p.w - 13, sy = p.y + 13;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 8); ctx.lineTo(sx + 3, sy - 2); ctx.lineTo(sx + 9, sy);
+    ctx.lineTo(sx + 3, sy + 2); ctx.lineTo(sx, sy + 8); ctx.lineTo(sx - 3, sy + 2);
+    ctx.lineTo(sx - 9, sy); ctx.lineTo(sx - 3, sy - 2);
+    ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = 'rgba(20,14,6,.45)';
+    rr(ctx, p.x + 10, p.y + p.h - 9, p.w - 20, 5, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(160,220,120,.85)';
+    rr(ctx, p.x + 10, p.y + p.h - 9, (p.w - 20) * r, 5, 3); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawOrchard(o, locked) {
+  const cx = o.x + TILE, cy = o.y + TILE;
+  ctx.save();
+  if (locked) {
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ell(ctx, cx + 4, cy + 6, 26, 9); ctx.fill();
+    ctx.fillStyle = '#6a6444';
+    circ(ctx, cx, cy, 22); ctx.fill();
+    drawLock(cx, cy - 2);
+    ctx.restore();
+    return;
+  }
+  if (!o.fruit) {
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ell(ctx, cx + 4, cy + 6, 26, 9); ctx.fill();
+    ctx.fillStyle = '#8b6440';
+    circ(ctx, cx, cy, 22); ctx.fill();
+    ctx.fillStyle = '#6d4c2f';
+    circ(ctx, cx, cy, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.18)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 6]);
+    circ(ctx, cx, cy, 12); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    ctx.font = 'bold 12px "Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('مكان شجرة', cx, cy);
+    ctx.restore();
+    return;
+  }
+  const f = byId(FRUITS, o.fruit);
+  const r = treeRatio(o);
+  const s = f.s * (0.6 + 0.4 * Math.min(1, r * 2));
+  ctx.fillStyle = 'rgba(0,0,0,.20)';
+  ell(ctx, cx + 4, cy + 6, 26 * s, 9 * s); ctx.fill();
+  ctx.fillStyle = '#6b4a2f';
+  rr(ctx, cx - 5 * s, cy - 34 * s, 10 * s, 40 * s, 4); ctx.fill();
+  const g = ctx.createRadialGradient(cx - 10 * s, cy - 50 * s, 4, cx, cy - 40 * s, 34 * s);
+  g.addColorStop(0, '#79b85a');
+  g.addColorStop(0.6, '#4d9440');
+  g.addColorStop(1, '#316a32');
+  ctx.fillStyle = g;
+  circ(ctx, cx - 14 * s, cy - 38 * s, 17 * s); ctx.fill();
+  circ(ctx, cx + 14 * s, cy - 38 * s, 16 * s); ctx.fill();
+  circ(ctx, cx, cy - 52 * s, 20 * s); ctx.fill();
+  if (r >= 1) {
+    for (let i = 0; i < 7; i++) {
+      const a = i * 1.9 + o.x * 0.01;
+      const fx = cx + Math.cos(a) * 17 * s, fy = cy - 40 * s + Math.sin(a) * 12 * s;
+      ctx.fillStyle = f.color;
+      circ(ctx, fx, fy, 3.6 * s); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      circ(ctx, fx - 1, fy - 1, 1.1 * s); ctx.fill();
+    }
+    const pulse = 0.5 + Math.sin(state.t * 3) * 0.3;
+    ctx.fillStyle = 'rgba(245,223,160,' + pulse + ')';
+    const sx = cx + 22, sy = cy - 60;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 8); ctx.lineTo(sx + 3, sy - 2); ctx.lineTo(sx + 9, sy);
+    ctx.lineTo(sx + 3, sy + 2); ctx.lineTo(sx, sy + 8); ctx.lineTo(sx - 3, sy + 2);
+    ctx.lineTo(sx - 9, sy); ctx.lineTo(sx - 3, sy - 2);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCharacter(x, y, o) {
+  const bob = o.moving ? Math.sin(o.anim) * 1.6 : Math.sin(o.anim * 0.5) * 0.5;
+  const dir = o.facingX < -0.2 ? -1 : 1;
+  const up = o.facingY < -0.5;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  if (o.scale) ctx.scale(o.scale, o.scale);
+  ctx.fillStyle = 'rgba(0,0,0,.20)';
+  ell(ctx, 0, 3, 16, 6); ctx.fill();
+
+  const sw = o.moving ? Math.sin(o.anim) * 5 : 0;
+  ctx.fillStyle = o.legs || '#5b4632';
+  rr(ctx, -8.5 + sw * 0.6, -10, 7.5, 11, 3.5); ctx.fill();
+  rr(ctx, 1 - sw * 0.6, -10, 7.5, 11, 3.5); ctx.fill();
+
+  const rg = ctx.createLinearGradient(-12, -34, 14, 0);
+  rg.addColorStop(0, o.robe);
+  rg.addColorStop(1, o.robeDark || o.robe);
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(-9, -30);
+  ctx.quadraticCurveTo(0, -34, 9, -30);
+  ctx.lineTo(12.5, -6);
+  ctx.quadraticCurveTo(0, -1.5, -12.5, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(30,24,16,.22)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.fillStyle = o.sash || 'rgba(120,86,40,.5)';
+  rr(ctx, -10.5, -17, 21, 4, 2); ctx.fill();
+
+  ctx.fillStyle = o.robe;
+  rr(ctx, -14, -28, 6, 16, 3); ctx.fill();
+  rr(ctx, 8, -28, 6, 16, 3); ctx.fill();
+  ctx.fillStyle = o.skin || '#d8a97e';
+  circ(ctx, -11, -13, 3); ctx.fill();
+  circ(ctx, 11, -13, 3); ctx.fill();
+
+  ctx.fillStyle = o.skin || '#d8a97e';
+  circ(ctx, 0, -37, 8.6); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,40,25,.2)';
+  ctx.lineWidth = 1.2;
+  circ(ctx, 0, -37, 8.6); ctx.stroke();
+
+  ctx.fillStyle = o.cap || '#f2eee0';
+  if (o.hat) {
+    ell(ctx, 0, -45, 14, 4.5); ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -46, 8, 6, 0, Math.PI, 0);
+    ctx.closePath(); ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(0, -42, 9.8, 6.8, 0, Math.PI, 0);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.07)';
+  rr(ctx, -9.8, -43.5, 19.6, 3.2, 1.6); ctx.fill();
+
+  if (!up) {
+    ctx.fillStyle = '#33261c';
+    circ(ctx, -3.4 * dir, -37.5, 1.5); ctx.fill();
+    circ(ctx, 2.6 * dir, -37.5, 1.5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    circ(ctx, -3.4 * dir - 0.6, -38, 0.6); ctx.fill();
+    circ(ctx, 2.6 * dir - 0.6, -38, 0.6); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawPlayer() {
+  drawCharacter(player.x, player.y, {
+    moving: player.moving, anim: player.anim, facingX: player.facing.x, facingY: player.facing.y,
+    robe: '#f8f4e7', robeDark: '#cdc5ac', cap: '#ffffff', skin: '#dfb089', legs: '#5b4632',
+    sash: '#4f8f4a', scale: 1.08
+  });
+}
+
+function drawPerson(v) {
+  drawCharacter(v.x, v.y, {
+    moving: v.moving, anim: v.anim, facingX: v.face || 1, facingY: 1,
+    robe: v.robe, robeDark: 'rgba(0,0,0,.22)', cap: v.cap, skin: '#d8a97e', legs: '#4a3626'
+  });
+  ctx.save();
+  ctx.font = 'bold 10.5px "Segoe UI",Tahoma,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(v.name).width;
+  ctx.fillStyle = 'rgba(12,18,8,.62)';
+  rr(ctx, v.x - tw / 2 - 6, v.y - 62, tw + 12, 16, 8); ctx.fill();
+  ctx.fillStyle = '#e8d9a8';
+  ctx.fillText(v.name, v.x, v.y - 54);
+  ctx.restore();
+}
+
+function drawWorker(w) {
+  drawCharacter(w.x, w.y, {
+    moving: w.moving, anim: w.anim, facingX: 1, facingY: 1,
+    robe: '#5c7a4a', robeDark: 'rgba(0,0,0,.22)', cap: '#e8d9a8', skin: '#cf9d70',
+    legs: '#3f3324', sash: '#8a6038', hat: true
+  });
+  ctx.save();
+  ctx.fillStyle = 'rgba(12,18,8,.62)';
+  rr(ctx, w.x - 20, w.y - 64, 40, 15, 7); ctx.fill();
+  ctx.fillStyle = '#d8ecc0';
+  ctx.font = 'bold 10px "Segoe UI",Tahoma,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('مساعد', w.x, w.y - 56.5);
+  ctx.restore();
+}
+
+function drawFloats() {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const f of floats) {
+    const a = clamp(f.t / f.max, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.font = 'bold 15px "Segoe UI",Tahoma,sans-serif';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(10,16,6,.7)';
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.restore();
+}
+
+function drawLighting(w, h) {
+  if (nightF > 0.02) {
+    ctx.fillStyle = 'rgba(14,22,50,' + (0.5 * nightF) + ')';
+    ctx.fillRect(0, 0, w, h);
+  }
+  const day = 1 - nightF;
+  const sunset = Math.max(0, 1 - Math.abs(day - 0.3) / 0.3) * 0.22;
+  if (sunset > 0.01) {
+    ctx.fillStyle = 'rgba(255,140,60,' + sunset + ')';
+    ctx.fillRect(0, 0, w, h);
+  }
+  const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.max(w, h) * 0.8);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.3)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+function iconSvg(it) {
+  const c = it.color || '#d9b451';
+  const s = it.shape;
+  let inner = '';
+  if (s === 'grain') {
+    inner = '<path d="M12 21V9" stroke="#9a7a2a" stroke-width="2" stroke-linecap="round"/>' +
+      '<ellipse cx="8.6" cy="9" rx="2.5" ry="3.3" fill="' + c + '"/><ellipse cx="15.4" cy="9" rx="2.5" ry="3.3" fill="' + c + '"/>' +
+      '<ellipse cx="8.6" cy="14.4" rx="2.5" ry="3.3" fill="' + c + '"/><ellipse cx="15.4" cy="14.4" rx="2.5" ry="3.3" fill="' + c + '"/>' +
+      '<ellipse cx="12" cy="6" rx="2.4" ry="3.2" fill="' + c + '"/>';
+  } else if (s === 'root') {
+    inner = '<path d="M12 4c1.6 3 2 6 2 9 0 3-1 6-2 7-1-1-2-4-2-7 0-3 .4-6 2-9Z" fill="' + c + '"/>' +
+      '<path d="M12 4c-2-2-4-1.4-4.6.2 1.6.4 3 1 4.6 2.4ZM12 4c2-2 4-1.4 4.6.2-1.6.4-3 1-4.6 2.4Z" fill="#5fa84e"/>';
+  } else if (s === 'leaf') {
+    inner = '<path d="M12 21V10" stroke="#3f7a34" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M12 13c0-3.4 2.2-5.8 5.6-6.2-.3 3.4-2.2 5.9-5.6 6.2Z" fill="' + c + '"/>' +
+      '<path d="M12 15c0-2.8-1.9-4.8-4.6-5.2.3 3 1.9 4.9 4.6 5.2Z" fill="' + c + '" opacity=".8"/>';
+  } else if (s === 'round') {
+    inner = '<circle cx="12" cy="14" r="7" fill="' + c + '"/><path d="M12 7c.6-2 2-3 3.6-3-.2 2-1.4 3-3.6 3Z" fill="#5fa84e"/>' +
+      '<circle cx="9.4" cy="11.4" r="1.8" fill="rgba(255,255,255,.35)"/>';
+  } else if (s === 'oval') {
+    inner = '<ellipse cx="12" cy="14" rx="5.4" ry="7.4" fill="' + c + '"/>' +
+      '<path d="M12 7c.6-1.8 1.8-2.8 3.4-2.8-.2 1.8-1.4 2.8-3.4 2.8Z" fill="#5fa84e"/>' +
+      '<ellipse cx="10" cy="11" rx="1.4" ry="2.2" fill="rgba(255,255,255,.3)"/>';
+  } else if (s === 'fruit') {
+    inner = '<circle cx="12" cy="14.5" r="7" fill="' + c + '"/>' +
+      '<path d="M12 7.4c0-1.8 1-3 2.6-3.4" stroke="#6b4a2f" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M13 6c1.6-1.4 3.2-1.4 4.4-.4-1.4 1.4-3 1.6-4.4.4Z" fill="#5fa84e"/>' +
+      '<circle cx="9.6" cy="11.8" r="1.8" fill="rgba(255,255,255,.32)"/>';
+  } else if (s === 'egg') {
+    inner = '<ellipse cx="12" cy="13.5" rx="6" ry="7.6" fill="#f6efdc" stroke="#d8cba8" stroke-width="1"/>' +
+      '<ellipse cx="10" cy="11" rx="1.6" ry="2.4" fill="rgba(255,255,255,.7)"/>';
+  } else if (s === 'wool') {
+    inner = '<circle cx="9" cy="13" r="4.4" fill="#f4f1e8"/><circle cx="15" cy="13" r="4.4" fill="#f4f1e8"/>' +
+      '<circle cx="12" cy="10.6" r="4.6" fill="#fbf8f0"/><circle cx="12" cy="15.4" r="4.2" fill="#ece7da"/>';
+  } else {
+    inner = '<path d="M10 3h4v3.4l1.6 2.6V20a1.4 1.4 0 0 1-1.4 1.4H9.8A1.4 1.4 0 0 1 8.4 20V9l1.6-2.6V3Z" fill="#e8f0f4" stroke="#b9c6cc" stroke-width="1"/>' +
+      '<rect x="8.6" y="13" width="6.8" height="6" fill="#dff0f6"/>';
+  }
+  return '<svg viewBox="0 0 24 24">' + inner + '</svg>';
+}
+
+function syncHud() {
+  $('#goldVal').textContent = Math.floor(state.gold);
+  $('#lvlVal').textContent = state.level;
+  const need = levelNeed(state.level);
+  const xp = state.level >= 100 ? need : state.xp;
+  $('#xpFill').style.width = clamp(xp / need, 0, 1) * 100 + '%';
+  $('#xpTxt').textContent = state.level >= 100 ? 'أقصى مستوى' : 'خبرة ' + Math.floor(xp) + ' من ' + need;
+  const cap = capacity(), u = used();
+  $('#capFill').style.width = clamp(u / cap, 0, 1) * 100 + '%';
+  $('#capTxt').textContent = 'المخزن ' + u + ' من ' + cap;
+  const mins = Math.floor(state.tod * 1440) % 1440;
+  $('#dayVal').textContent = 'اليوم ' + state.day;
+  $('#clockVal').textContent = pad2(Math.floor(mins / 60)) + ':' + pad2(mins % 60);
+}
+
+function anyModalOpen() { return !!document.querySelector('.modal.on'); }
+function openModal(id) { closeAllModals(); $('#' + id).classList.add('on'); state.paused = true; }
+function closeModal(id) {
+  const el = $('#' + id);
+  if (!el) return;
+  el.classList.remove('on');
+  if (!anyModalOpen()) state.paused = false;
+}
+function closeAllModals() { document.querySelectorAll('.modal.on').forEach((m) => m.classList.remove('on')); }
+function closeTopModal() {
+  const open = document.querySelectorAll('.modal.on');
+  if (open.length) closeModal(open[open.length - 1].id);
+}
+function toggleModal(id) {
+  const el = $('#' + id);
+  if (!el) return;
+  if (el.classList.contains('on')) { closeModal(id); return; }
+  if (id === 'modalShop') renderShop();
+  if (id === 'modalStore') renderStore();
+  if (id === 'modalGuide') renderGuide();
+  openModal(id);
+}
+
+function openShop() { if (!state.running) return; shopTab = 'sell'; renderShop(); openModal('modalShop'); }
+function openStore() { if (!state.running) return; renderStore(); openModal('modalStore'); }
+function openGuide() { if (!state.running) return; renderGuide(); openModal('modalGuide'); }
+
+let shopTab = 'sell';
+
+function renderShop() {
+  $('#shopGold').textContent = 'ذهبك: ' + Math.floor(state.gold);
+  const tabs = [['sell', 'بيع المحصول'], ['up', 'الترقيات']];
+  $('#shopTabs').innerHTML = tabs.map((t) =>
+    '<div class="tab' + (shopTab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</div>').join('');
+  $('#shopTabs').querySelectorAll('[data-tab]').forEach((el) => {
+    el.onclick = () => { Sound.play('click'); shopTab = el.dataset.tab; renderShop(); };
+  });
+  const b = $('#shopBody');
+  if (shopTab === 'sell') {
+    const owned = Object.keys(state.inv).filter((k) => state.inv[k] > 0 && ITEMS[k]);
+    if (!owned.length) {
+      b.innerHTML = '<div class="empty">المخزن فاضي.<br>احصد محصول أو اجمع من الحظائر، وبعدين تعالى بيع هنا.</div>';
+      return;
+    }
+    let html = '<div class="sect">المحصول اللي عندك</div>';
+    let total = 0;
+    for (const k of owned) {
+      const it = ITEMS[k], n = state.inv[k];
+      total += it.price * n;
+      html += '<div class="row"><div class="ic">' + iconSvg(it) + '</div><div class="tx"><div class="nm">' + it.name +
+        '</div><div class="sub">عندك ' + n + ' · سعر الوحدة ' + it.price + '</div></div>' +
+        '<button class="btn green small" data-sell="' + k + '">بيع ' + n + '</button></div>';
+    }
+    html += '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" style="flex:1" data-sellall="1">بيع الكل (' + total + ' ذهب)</button></div>';
+    b.innerHTML = html;
+    b.querySelectorAll('[data-sell]').forEach((el) => { el.onclick = () => sellItem(el.dataset.sell, 1e9); });
+    const sa = b.querySelector('[data-sellall]');
+    if (sa) sa.onclick = () => { for (const k of Object.keys(state.inv)) sellItem(k, 1e9, true); renderShop(); };
+    return;
+  }
+  let html = '<div class="sect">التخزين</div>';
+  const sCap = siloCap();
+  if (sCap === 0) {
+    html += '<div class="row locked"><div class="ic">🏛</div><div class="tx"><div class="nm">صومعة <span class="lockpill">مستوى 4</span></div>' +
+      '<div class="sub">تزيد سعة المخزن 130 وحدة</div></div></div>';
+  } else {
+    const full = state.silos >= sCap;
+    html += '<div class="row"><div class="ic">' + siloIcon() + '</div><div class="tx"><div class="nm">صومعة ' +
+      '<span class="okpill">' + state.silos + ' / ' + sCap + '</span></div><div class="sub">السعة الحالية ' + capacity() + ' وحدة</div></div>' +
+      (full ? '<span class="pr">الحد الأقصى</span>' : '<button class="btn green small" data-silo="1">' + siloCost() + ' ذهب</button>') + '</div>';
+  }
+  html += '<div class="sect">المساعدين</div>';
+  const wCap = workerCap();
+  if (wCap === 0) {
+    html += '<div class="row locked"><div class="ic">👷</div><div class="tx"><div class="nm">مساعد <span class="lockpill">مستوى 5</span></div>' +
+      '<div class="sub">يحصد ويزرع ويجمع لوحده</div></div></div>';
+  } else {
+    const cost = 120 + state.workers.length * 80;
+    html += '<div class="row"><div class="ic">👷</div><div class="tx"><div class="nm">مساعد <span class="okpill">' +
+      state.workers.length + ' / ' + wCap + '</span></div><div class="sub">أجر يومي 8 ذهب · يشتغل لوحده في الحصاد والجمع</div></div>' +
+      (state.workers.length >= wCap ? '<span class="pr">الحد الأقصى</span>' : '<button class="btn green small" data-hire="1">' + cost + ' ذهب</button>') + '</div>';
+  }
+  b.innerHTML = html;
+  const sb = b.querySelector('[data-silo]');
+  if (sb) sb.onclick = () => { buySilo(); };
+  const hb = b.querySelector('[data-hire]');
+  if (hb) hb.onclick = () => { hireWorker(); };
+}
+
+function siloIcon() {
+  return '<svg viewBox="0 0 24 24"><rect x="6" y="7" width="12" height="14" rx="2" fill="#dfe4e6" stroke="#aab2b7"/>' +
+    '<path d="M5 7c0-2 3.2-4 7-4s7 2 7 4Z" fill="#c2cace" stroke="#aab2b7"/>' +
+    '<path d="M6 12h12M6 16h12" stroke="#b0b8bc"/></svg>';
+}
+
+function sellItem(k, n, quiet) {
+  const it = ITEMS[k];
+  if (!it) return;
+  const have = state.inv[k] || 0;
+  const q = Math.min(have, n);
+  if (q <= 0) return;
+  removeItem(k, q);
+  const gain = it.price * q;
+  state.gold += gain;
+  addXp(Math.round(q * (1 + it.price / 30)));
+  Sound.play('coin');
+  if (!quiet) toast('بعت ' + q + ' ' + it.name + ' بـ ' + gain + ' ذهب', 'good');
+  syncHud(); saveGame(true);
+}
+
+function renderStore() {
+  const cap = capacity(), u = used();
+  $('#storeSub').textContent = u + ' من ' + cap + ' وحدة';
+  const groups = [['محاصيل', 'crop'], ['فواكه', 'fruit'], ['منتجات الحظائر', 'product']];
+  let html = '';
+  for (const [label, kind] of groups) {
+    const keys = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === kind && (state.inv[k] || 0) > 0);
+    html += '<div class="sect">' + label + '</div>';
+    if (!keys.length) html += '<div class="empty" style="padding:10px">مفيش حاجة هنا لسه</div>';
+    for (const k of keys) {
+      const it = ITEMS[k], n = state.inv[k];
+      html += '<div class="row"><div class="ic">' + iconSvg(it) + '</div><div class="tx"><div class="nm">' + it.name +
+        '</div><div class="sub">سعر البيع ' + it.price + ' للوحدة</div></div><span class="pr">' + n + '</span></div>';
+    }
+  }
+  html += '<div class="sect">السعة</div><div class="row"><div class="tx"><div class="nm">' + u + ' من ' + cap +
+    '</div><div class="sub">الصوامع: ' + state.silos + ' · كل صومعة +130</div></div></div>';
+  $('#storeBody').innerHTML = html;
+}
+
+function renderGuide() {
+  const need = levelNeed(state.level);
+  $('#guideSub').textContent = 'المستوى ' + state.level + ' · خبرة ' + Math.floor(state.xp) + '/' + need;
+  let html = '<div class="sect">أرقامك</div>';
+  html += '<div class="row"><div class="tx"><div class="nm">الأرض المزروعة</div><div class="sub">' + plotCount() + ' قطعة متاحة من 24</div></div></div>';
+  html += '<div class="row"><div class="tx"><div class="nm">الحظائر</div><div class="sub">' + penCount() + ' من 5</div></div></div>';
+  html += '<div class="row"><div class="tx"><div class="nm">أماكن الشجر</div><div class="sub">' + orchardCount() + ' من 10</div></div></div>';
+  html += '<div class="row"><div class="tx"><div class="nm">المساعدين</div><div class="sub">' + state.workers.length + ' من ' + workerCap() + '</div></div></div>';
+
+  html += '<div class="sect">المحاصيل</div>';
+  for (const c of CROPS) {
+    const ok = state.level >= c.lvl;
+    html += '<div class="row' + (ok ? '' : ' locked') + '"><div class="ic">' + iconSvg(ITEMS[c.id]) + '</div><div class="tx"><div class="nm">' +
+      c.name + (ok ? '' : ' <span class="lockpill">مستوى ' + c.lvl + '</span>') + '</div><div class="sub">بذور ' + c.seed + ' · نمو ' + c.grow +
+      'ث · بيع ' + c.price + '</div></div></div>';
+  }
+  html += '<div class="sect">الأشجار</div>';
+  for (const f of FRUITS) {
+    const ok = state.level >= f.lvl;
+    html += '<div class="row' + (ok ? '' : ' locked') + '"><div class="ic">' + iconSvg(ITEMS[f.id]) + '</div><div class="tx"><div class="nm">' +
+      f.name + (ok ? '' : ' <span class="lockpill">مستوى ' + f.lvl + '</span>') + '</div><div class="sub">شجرة ' + f.cost + ' · محصول كل ' + f.time +
+      'ث · بيع ' + f.price + '</div></div></div>';
+  }
+  html += '<div class="sect">الحيوانات</div>';
+  for (const a of ANIMALS) {
+    const ok = state.level >= a.lvl;
+    html += '<div class="row' + (ok ? '' : ' locked') + '"><div class="ic">' + iconSvg(ITEMS[a.product]) + '</div><div class="tx"><div class="nm">' +
+      a.name + (ok ? '' : ' <span class="lockpill">مستوى ' + a.lvl + '</span>') + '</div><div class="sub">' + a.one + ' بـ ' + a.cost +
+      ' · ' + a.pname + ' كل ' + a.ptime + 'ث · بيع ' + a.price + '</div></div></div>';
+  }
+  $('#guideBody').innerHTML = html;
+}
+
+function openCropChoice(p) {
+  $('#choiceTitle').textContent = 'ازرع إيه؟';
+  $('#choiceSub').textContent = 'الذهب: ' + Math.floor(state.gold);
+  let html = '';
+  for (const c of CROPS) {
+    const ok = state.level >= c.lvl;
+    html += '<div class="row' + (ok ? '' : ' locked') + '"><div class="ic">' + iconSvg(ITEMS[c.id]) + '</div><div class="tx"><div class="nm">' +
+      c.name + (ok ? '' : ' <span class="lockpill">مستوى ' + c.lvl + '</span>') + '</div><div class="sub">نمو ' + c.grow + 'ث · محصول ' +
+      c.y[0] + '-' + c.y[1] + ' · بيع ' + c.price + '</div></div>' +
+      (ok ? '<button class="btn green small" data-plant="' + c.id + '">' + c.seed + ' ذهب</button>' : '') + '</div>';
+  }
+  $('#choiceBody').innerHTML = html;
+  $('#choiceBody').querySelectorAll('[data-plant]').forEach((el) => { el.onclick = () => plantCrop(p, el.dataset.plant); });
+  openModal('modalChoice');
+}
+
+function openFruitChoice(o) {
+  $('#choiceTitle').textContent = 'اغرس شجرة إيه؟';
+  $('#choiceSub').textContent = 'الذهب: ' + Math.floor(state.gold);
+  let html = '';
+  for (const f of FRUITS) {
+    const ok = state.level >= f.lvl;
+    html += '<div class="row' + (ok ? '' : ' locked') + '"><div class="ic">' + iconSvg(ITEMS[f.id]) + '</div><div class="tx"><div class="nm">' +
+      f.name + (ok ? '' : ' <span class="lockpill">مستوى ' + f.lvl + '</span>') + '</div><div class="sub">محصول كل ' + f.time + 'ث · بيع ' +
+      f.price + '</div></div>' + (ok ? '<button class="btn green small" data-plant="' + f.id + '">' + f.cost + ' ذهب</button>' : '') + '</div>';
+  }
+  $('#choiceBody').innerHTML = html;
+  $('#choiceBody').querySelectorAll('[data-plant]').forEach((el) => { el.onclick = () => plantTree(o, el.dataset.plant); });
+  openModal('modalChoice');
+}
+
+function openPen(pen) {
+  $('#choiceTitle').textContent = 'الحظيرة';
+  const a = penAnimal(pen);
+  $('#choiceSub').textContent = a ? a.name + ' · ' + pen.count + ' من ' + a.cap : 'فاضية';
+  let html = '';
+  if (!a) {
+    html += '<div class="sect">اختار حيوان تبدأ بيه</div>';
+    for (const an of ANIMALS) {
+      const ok = state.level >= an.lvl;
+      html += '<div class="row' + (ok ? '' : ' locked') + '"><div class="ic">' + iconSvg(ITEMS[an.product]) + '</div><div class="tx"><div class="nm">' +
+        an.name + (ok ? '' : ' <span class="lockpill">مستوى ' + an.lvl + '</span>') + '</div><div class="sub">' + an.pname + ' كل ' + an.ptime +
+        'ث · بيع ' + an.price + ' · الحظيرة تاخد ' + an.cap + '</div></div>' +
+        (ok ? '<button class="btn green small" data-buy="' + an.id + '">' + an.cost + ' ذهب</button>' : '') + '</div>';
+    }
+  } else {
+    html += '<div class="row"><div class="ic">' + iconSvg(ITEMS[a.product]) + '</div><div class="tx"><div class="nm">' + a.pname + ' جاهز</div>' +
+      '<div class="sub">' + Math.floor(pen.pending) + ' وحدة تتجمع · سعر ' + a.price + '</div></div>' +
+      '<button class="btn primary small" data-collect="1"' + (pen.pending < 1 ? ' disabled' : '') + '>اجمع</button></div>';
+    html += '<div class="row"><div class="ic">🌾</div><div class="tx"><div class="nm">العلف</div><div class="sub">' + Math.round(pen.feed) +
+      '% · لما يخلص الإنتاج بيقف</div></div><button class="btn green small" data-feed="1">علف 14 ذهب</button></div>';
+    html += '<div class="row"><div class="ic">' + iconSvg(ITEMS[a.product]) + '</div><div class="tx"><div class="nm">' + a.one + ' جديد</div>' +
+      '<div class="sub">' + pen.count + ' من ' + a.cap + ' في الحظيرة</div></div>' +
+      (pen.count < a.cap ? '<button class="btn green small" data-buy="' + a.id + '">' + a.cost + ' ذهب</button>' : '<span class="pr">مليانة</span>') + '</div>';
+    html += '<div class="row"><div class="tx"><div class="nm">بيع ' + a.one + '</div><div class="sub">ترجعلك 60% من السعر</div></div>' +
+      '<button class="btn ghost small" data-sellanimal="1">بيع</button></div>';
+  }
+  $('#choiceBody').innerHTML = html;
+  $('#choiceBody').querySelectorAll('[data-buy]').forEach((el) => { el.onclick = () => buyAnimal(pen, el.dataset.buy); });
+  const c1 = $('#choiceBody').querySelector('[data-collect]');
+  if (c1) c1.onclick = () => collectPen(pen);
+  const f1 = $('#choiceBody').querySelector('[data-feed]');
+  if (f1) f1.onclick = () => feedPen(pen);
+  const s1 = $('#choiceBody').querySelector('[data-sellanimal]');
+  if (s1) s1.onclick = () => sellAnimal(pen);
+  openModal('modalChoice');
+}
+
+function renderPen(pen) {
+  if ($('#modalChoice').classList.contains('on')) openPen(pen);
+}
+
+function openMenu() {
+  if (!state.running) return;
+  const ml = $('#menuList');
+  ml.innerHTML =
+    '<button class="btn primary" id="mResume">متابعة اللعب</button>' +
+    '<button class="btn ghost" id="mSound">الصوت: ' + (state.muted ? 'مكتوم' : 'مفعّل') + '</button>' +
+    '<button class="btn ghost" id="mSave">حفظ اللعبة</button>' +
+    '<button class="btn ghost" id="mGuide">دليل المزرعة</button>' +
+    '<button class="btn ghost" id="mNew">بدء لعبة جديدة</button>';
+  $('#menuTip').textContent = 'المستوى ' + state.level + ' · الذهب ' + Math.floor(state.gold) + ' · اليوم ' + state.day +
+    ' · المساعدين ' + state.workers.length + ' · الصوامع ' + state.silos;
+  $('#mResume').onclick = () => { Sound.play('click'); closeModal('modalMenu'); };
+  $('#mSound').onclick = () => { toggleSound(); openMenu(); };
+  $('#mSave').onclick = () => { saveGame(false); };
+  $('#mGuide').onclick = () => { closeModal('modalMenu'); openGuide(); };
+  $('#mNew').onclick = () => { closeModal('modalMenu'); newGame(); };
+  openModal('modalMenu');
+}
+
+function toggleSound() {
+  state.muted = !state.muted;
+  Sound.on = !state.muted;
+  if (state.muted) Sound.stopMusic();
+  else { Sound.resume(); Sound.startMusic(); }
+  toast(state.muted ? 'تم كتم الصوت' : 'تم تشغيل الصوت');
+}
+
+const dlg = { lines: [], i: 0, typing: false, full: '', shown: 0, timer: null, onDone: null };
+const CHATS = [
+  'الأرض بتحب اللي يخدمها، ازرع واسقي وهتشوف الخير.',
+  'الحظيرة لو فاضية يبقى خسارة، ابدأ بفرخة أحسن.',
+  'الصومعة بتخلي المحصول يعيش، فكّر تبني واحدة.',
+  'المساعد بيحصّد لوحده، بس محتاج أجر كل يوم.',
+  'الشجر بيطول شوية بس محصوله غالي.',
+  'بص على الساعة، الليل بيجي بسرعة هنا.',
+  'السوق بيشتري كل حاجة، حتى البيض.',
+  'القرية كلها بتشتغل في الزرع، انضم لينا.',
+  'الجو النهارده حلو، وقت مناسب للحصاد.',
+  'ربنا يبارك في أرضك يا ابني.'
+];
+
+function startDialogue(name, lines, onDone) {
+  dlg.lines = lines; dlg.i = 0; dlg.onDone = onDone || null;
+  $('#dlgName').textContent = name;
+  $('#dialogue').classList.add('on');
+  showDlgLine();
+}
+function showDlgLine() {
+  const line = dlg.lines[dlg.i] || '';
+  dlg.full = line; dlg.shown = 0; dlg.typing = true;
+  $('#dlgText').textContent = '';
+  clearInterval(dlg.timer);
+  dlg.timer = setInterval(() => {
+    if (!dlg.typing) return;
+    dlg.shown += 1;
+    $('#dlgText').textContent = dlg.full.slice(0, dlg.shown);
+    if (dlg.shown % 5 === 0) Sound.play('blip');
+    if (dlg.shown >= dlg.full.length) { dlg.typing = false; clearInterval(dlg.timer); }
+  }, 26);
+}
+function dlgNext() {
+  if (dlg.typing) { dlg.typing = false; clearInterval(dlg.timer); $('#dlgText').textContent = dlg.full; return; }
+  dlg.i++;
+  if (dlg.i >= dlg.lines.length) { endDialogue(); return; }
+  showDlgLine();
+}
+function endDialogue() {
+  clearInterval(dlg.timer);
+  dlg.typing = false;
+  $('#dialogue').classList.remove('on');
+  const cb = dlg.onDone;
+  dlg.onDone = null;
+  if (cb) cb();
+}
+
+function talkTo(v) {
+  if (v.id === 'shop') { startDialogue(v.name, ['أهلًا بيك في السوق. هات محصولك وأنا أشتريه.'], () => openShop()); return; }
+  const line = v.line || CHATS[Math.floor(Math.random() * CHATS.length)];
+  startDialogue(v.name, [line], null);
+}
+
+function boot() {
+  resize();
+  buildWorld();
+  world.shopkeeper = { x: 36.4 * TILE, y: 24.4 * TILE, name: 'التاجر أبو خالد', id: 'shop', robe: '#8a5b3a', cap: '#f0e6cf', moving: false, anim: 0, face: 1 };
+  bindInputs();
+  const sv = readSave();
+  $('#btnContinue').classList.toggle('hide', !sv);
+  $('#btnNew').addEventListener('click', () => { Sound.resume(); Sound.startMusic(); newGame(); });
+  $('#btnContinue').addEventListener('click', () => {
+    if (sv) applySave(sv);
+    Sound.resume(); Sound.startMusic();
+    state.running = true; state.paused = false;
+    $('#startScreen').classList.add('off');
+    syncHud();
+    toast('مرحبًا بعودتك — المستوى ' + state.level, 'good');
+  });
+  syncHud();
+  renderShop(); renderStore(); renderGuide();
+  requestAnimationFrame(loop);
+}
+
+let lastT = 0;
+function loop(ts) {
+  if (!lastT) lastT = ts;
+  let dt = (ts - lastT) / 1000;
+  lastT = ts;
+  if (!isFinite(dt) || dt < 0) dt = 0;
+  dt = Math.min(dt, 0.05);
+  if (state.running && !state.paused) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('load', boot);
+</script>
+</body>
+</html>
